@@ -28,8 +28,6 @@ const ACTIVITIES = [
   'Other'
 ]
 
-const auth = useAuthStore()
-
 // E01-REQ-06 / E01-REQ-07 — server-side search and filters. Selects refetch
 // on change; the search box applies on Enter (or its Search button).
 const filters = reactive({ q: '', section: '', activity: '', status: 'active' })
@@ -60,11 +58,6 @@ const { data: members, status } = await useFetch<MemberListItem[]>('/api/members
   })),
   watch: [filters]
 })
-
-async function signOut() {
-  await auth.signOut()
-  await navigateTo('/login')
-}
 
 // E01-REQ-13 — download the export through the guarded $fetch (auth plugin):
 // an expired session gets the 401 guard's redirect to /login instead of the
@@ -101,22 +94,11 @@ async function downloadExport() {
 
 <template>
   <div>
-    <header class="app-header">
-      <div class="header-inner">
-        <div>
-          <h1>CYO Membership</h1>
-          <p class="subtitle">St. John the Baptist Parish — Catholic Youth Organization, Akwaley, Kasoa</p>
-        </div>
-        <div class="header-user">
-          <span>{{ auth.user?.name }}</span>
-          <button class="btn btn-ghost" type="button" @click="signOut">Sign out</button>
-        </div>
-      </div>
-    </header>
+    <AppHeader />
 
     <main class="container">
       <div class="list-head">
-        <h2>Members</h2>
+        <h1 class="page-title">Members</h1>
         <NuxtLink class="btn btn-primary" to="/members/new">New member</NuxtLink>
       </div>
 
@@ -156,13 +138,11 @@ async function downloadExport() {
         <div class="toolbar-actions">
           <button class="btn btn-primary" type="submit">Search</button>
           <button v-if="hasFilters" class="btn btn-plain" type="button" @click="clearFilters">Clear</button>
-          <!-- E02 S1 — entry point for the paper-form drive. -->
-          <NuxtLink class="btn btn-plain" to="/digitize">Digitize form</NuxtLink>
-          <!-- E03 S1 — review queue for the public /join registrations. -->
-          <NuxtLink class="btn btn-plain" to="/submissions">Submissions</NuxtLink>
           <!-- E01-REQ-13 — full active roster as PDF. The click runs through the
                guarded $fetch (expired session → sign-in, not a raw 401 page);
-               href stays for no-JS browsers and mirrors the endpoint path. -->
+               href stays for no-JS browsers and mirrors the endpoint path.
+               ("Digitize form" / "Submissions" moved to the shared header nav
+               in E04 story 4.1.) -->
           <a
             class="btn btn-plain"
             href="/api/members/export"

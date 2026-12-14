@@ -30,18 +30,11 @@ async function onSubmit(payload: Record<string, unknown>) {
 
 <template>
   <div>
-    <header class="app-header">
-      <div class="header-inner">
-        <div>
-          <h1>CYO Registration Form</h1>
-          <p class="subtitle">St. John the Baptist Parish — Catholic Youth Organization, Akwaley, Kasoa</p>
-        </div>
-      </div>
-    </header>
+    <AppHeader />
 
     <main class="container">
       <div class="list-head">
-        <h2>New member</h2>
+        <h1 class="page-title">New member</h1>
       </div>
 
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>

@@ -1,11 +1,20 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+/**
+ * E04 story 4.1 (REQ-03/05) — the centered-card login per DESIGN.md: white
+ * card over a quiet watermarked page (the roundel at 12%, decorative), the
+ * roundel on a 64px white chip, a password eye that keeps the caret, the
+ * parish line, the error above the button, and the motto as a card caption.
+ * No green header bar; the sign-in behavior itself is untouched.
+ */
+import { nextTick, ref } from 'vue'
 
 const auth = useAuthStore()
 const name = ref('')
 const password = ref('')
 const error = ref('')
 const busy = ref(false)
+const showPassword = ref(false)
+const passwordInput = ref<HTMLInputElement | null>(null)
 
 // Already signed in? Straight to the list.
 if (!auth.checked) {
@@ -13,6 +22,32 @@ if (!auth.checked) {
 }
 if (auth.user) {
   await navigateTo('/')
+}
+
+/**
+ * E04-REQ-05 — toggle the password field's type. The same input element is
+ * kept (only its `type` attribute changes), so the browser holds the caret;
+ * when flipping back to password we restore the selection explicitly and
+ * refocus if the field had focus. The aria-label flips with the state.
+ */
+async function togglePassword() {
+  const el = passwordInput.value
+  const hadFocus = !!el && el === document.activeElement
+  // The caret can only be read while the field is a text input (a password
+  // field's selection API throws), so capture it before hiding.
+  const start = showPassword.value && el ? el.selectionStart : null
+  const end = showPassword.value && el ? el.selectionEnd : null
+  showPassword.value = !showPassword.value
+  await nextTick()
+  const input = passwordInput.value
+  if (input && hadFocus) {
+    input.focus()
+    try {
+      if (start !== null && end !== null) input.setSelectionRange(start, end)
+    } catch {
+      // The field is a password again — the browser keeps the caret anyway.
+    }
+  }
 }
 
 async function submit() {
@@ -31,18 +66,17 @@ async function submit() {
 
 <template>
   <div class="login-wrap">
-    <header class="app-header">
-      <div class="header-inner">
-        <div>
-          <h1>CYO Membership</h1>
-          <p class="subtitle">St. John the Baptist Parish — Catholic Youth Organization, Akwaley, Kasoa</p>
-        </div>
-      </div>
-    </header>
+    <!-- Decorative roundel watermark (logo rule: on the quiet page bg, 12%). -->
+    <img class="login-watermark" src="/cyo-logo.png" alt="" aria-hidden="true" />
 
-    <main class="container" style="padding-top: 0">
+    <main class="login-main">
       <div class="login-card">
-        <h2>Secretary sign in</h2>
+        <div class="login-head">
+          <span class="logo-chip"><img src="/cyo-logo.png" alt="CYO" width="52" height="52" /></span>
+          <h1 class="login-title">Secretary sign in</h1>
+          <p class="login-parish">St. John the Baptist Parish CYO</p>
+        </div>
+
         <form @submit.prevent="submit">
           <div class="field">
             <label for="login-name">Name</label>
@@ -57,24 +91,61 @@ async function submit() {
           </div>
           <div class="field">
             <label for="login-password">Password</label>
-            <input
-              id="login-password"
-              v-model="password"
-              type="password"
-              autocomplete="current-password"
-              required
-            />
+            <div class="pw-field">
+              <input
+                id="login-password"
+                ref="passwordInput"
+                v-model="password"
+                :type="showPassword ? 'text' : 'password'"
+                autocomplete="current-password"
+                required
+              />
+              <button
+                class="eye-button"
+                type="button"
+                :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                @mousedown.prevent
+                @click="togglePassword"
+              >
+                <!-- lucide eye / eye-off -->
+                <svg
+                  v-if="!showPassword"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  aria-hidden="true"
+                >
+                  <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z" />
+                  <circle cx="12" cy="12" r="2.6" />
+                </svg>
+                <svg
+                  v-else
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  aria-hidden="true"
+                >
+                  <path d="M4 4l16 16" />
+                  <path d="M9.6 6a9.7 9.7 0 0 1 2.4-.3c6.4 0 10 6.3 10 6.3a17 17 0 0 1-2.7 3.5" />
+                  <path d="M6.3 8.2A16.6 16.6 0 0 0 2 12s3.6 6.5 10 6.5c1 0 2-.2 2.8-.4" />
+                </svg>
+              </button>
+            </div>
           </div>
           <p v-if="error" class="form-error" role="alert">{{ error }}</p>
-          <button class="btn btn-primary" type="submit" :disabled="busy">
+          <button class="btn btn-primary login-submit" type="submit" :disabled="busy">
             {{ busy ? 'Signing in…' : 'Sign in' }}
           </button>
         </form>
+
+        <p class="login-motto">For God and Ghana · Thanks Be to God</p>
       </div>
     </main>
-
-    <footer class="login-footer">
-      For God and Ghana · Thanks Be to God
-    </footer>
   </div>
 </template>

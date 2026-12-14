@@ -104,6 +104,10 @@ const formRef = ref<{ setServerErrors(f: Record<string, string>): void; releaseB
 const error_ = ref('')
 const rejectBusy = ref(false)
 
+// E04 story 4.1 (REQ-04) — the header chip rides the same keyed fetch;
+// refresh it whenever this screen decides a submission.
+const { refresh: refreshPendingCount } = usePendingCount()
+
 // E03-REQ-06/07 — approve: the reviewed payload (plus the chosen section)
 // becomes the numbered member through the shared registry path.
 async function onSubmit(payload: Record<string, unknown>) {
@@ -114,6 +118,7 @@ async function onSubmit(payload: Record<string, unknown>) {
       `/api/submissions/${sub.value.id}/approve`,
       { method: 'POST', body: payload }
     )
+    await refreshPendingCount()
     await navigateTo(`/members/${res.memberId}`)
   } catch (e: unknown) {
     formRef.value?.releaseBusy()
@@ -124,6 +129,7 @@ async function onSubmit(payload: Record<string, unknown>) {
     } else if (err?.statusCode === 409) {
       error_.value = 'This submission was already approved by another secretary.'
       await refresh()
+      await refreshPendingCount()
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } else {
       error_.value = 'Could not approve the submission. Please try again.'
@@ -141,6 +147,8 @@ async function reject() {
   try {
     await $fetch(`/api/submissions/${sub.value.id}/reject`, { method: 'POST' })
     await refresh()
+    // Rejecting empties a pending row too — the chip must drop with it.
+    await refreshPendingCount()
   } catch (e: unknown) {
     const err = e as { statusCode?: number }
     error_.value =
@@ -148,6 +156,7 @@ async function reject() {
         ? 'This submission was already decided by another secretary.'
         : 'Could not reject the submission. Please try again.'
     await refresh()
+    await refreshPendingCount()
   }
   rejectBusy.value = false
   window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -159,14 +168,7 @@ const fmtDateTime = (v: string | null | undefined): string =>
 
 <template>
   <div>
-    <header class="app-header">
-      <div class="header-inner">
-        <div>
-          <h1>Review registration</h1>
-          <p class="subtitle">St. John the Baptist Parish — Catholic Youth Organization, Akwaley, Kasoa</p>
-        </div>
-      </div>
-    </header>
+    <AppHeader />
 
     <main class="container">
       <p v-if="!sub" class="empty">
@@ -176,7 +178,8 @@ const fmtDateTime = (v: string | null | undefined): string =>
       <template v-else>
         <div class="list-head">
           <div class="detail-head">
-            <h2>Submission #{{ sub.id }}</h2>
+            <h1 class="page-title">Review registration</h1>
+            <span class="detail-number">Submission #{{ sub.id }}</span>
             <span class="detail-number">Submitted {{ fmtDateTime(sub.submitted_at) }}</span>
           </div>
           <NuxtLink class="btn" to="/submissions">Back to submissions</NuxtLink>
@@ -184,7 +187,7 @@ const fmtDateTime = (v: string | null | undefined): string =>
 
         <!-- Already approved: read-only pointer to the member it produced. -->
         <template v-if="sub.status === 'approved'">
-          <p class="banner banner-deleted" style="color: var(--cyo-green); background: var(--cyo-green-soft); border-color: var(--line)">
+          <p class="banner banner-success">
             This submission is already approved.
           </p>
           <NuxtLink v-if="sub.member_id" class="btn btn-primary" :to="`/members/${sub.member_id}`">

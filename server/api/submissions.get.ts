@@ -7,7 +7,8 @@ import { requireAuth } from '../utils/auth'
  * forever, so an unbounded query is a slow leak), the rejected ones kept for
  * the record, and how many have been approved into members. Only the three
  * queue columns are served — the payload stays behind the review route
- * (INV-5). Gated (INV-1).
+ * (INV-5), plus the exact pending count for the header chip (E04 story 4.1).
+ * Gated (INV-1).
  */
 const QUEUE_LIMIT = 50
 
@@ -28,13 +29,20 @@ export default defineEventHandler(async (event) => {
     ).map((r) => ({ id: r.id, submitted_at: r.submitted_at, full_name: r.full_name }))
 
   const [pending, rejected] = await Promise.all([queueRows('pending'), queueRows('rejected')])
-  const [counted] = await sql<{ count: number }[]>`
-    SELECT COUNT(*)::int AS count FROM submissions WHERE status = 'approved'
+  const [counts] = await sql<{ approved_count: number; pending_count: number }[]>`
+    SELECT
+      COUNT(*) FILTER (WHERE status = 'approved')::int AS approved_count,
+      COUNT(*) FILTER (WHERE status = 'pending')::int AS pending_count
+    FROM submissions
   `
 
   return {
     pending,
     rejected,
-    approvedCount: counted.count
+    approvedCount: counts.approved_count,
+    // E04 story 4.1 — the header chip's source: the exact pending count,
+    // uncapped (the lists above are capped at QUEUE_LIMIT). A count only —
+    // no submission data crosses the gate (INV-5).
+    pendingCount: counts.pending_count
   }
 })

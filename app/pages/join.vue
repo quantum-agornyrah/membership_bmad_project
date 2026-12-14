@@ -45,16 +45,12 @@ async function onSubmit(payload: Record<string, unknown>) {
 
 <template>
   <div>
-    <header class="app-header">
-      <div class="header-inner">
-        <div>
-          <h1>CYO Registration</h1>
-          <p class="subtitle">St. John the Baptist Parish — Catholic Youth Organization, Akwaley, Kasoa</p>
-        </div>
-      </div>
-    </header>
+    <!-- INV-1 — public page: brand chrome only, no nav/chip/user area. -->
+    <AppHeader brand-only />
 
-    <main class="container" style="padding-top: 0">
+    <main class="container">
+      <h1 class="page-title">CYO Registration</h1>
+
       <!-- Receipt — the submission is in, a secretary decides next. -->
       <template v-if="submitted">
         <div class="login-card">
