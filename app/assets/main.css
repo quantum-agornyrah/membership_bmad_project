@@ -464,6 +464,19 @@ a {
   background: var(--primary-soft);
 }
 
+/* E02 story 2.3 — a Discard button sits beside the pending digitize rows. */
+.pending-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.pending-row .member-row {
+  flex: 1;
+  margin-bottom: 0;
+}
+
 .member-name {
   font-weight: 600;
   overflow-wrap: anywhere;

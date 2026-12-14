@@ -10,12 +10,13 @@ interface DigitizeStats {
   confirmedCount: number
 }
 
-const { data: stats } = await useFetch<DigitizeStats>('/api/digitizations')
+const { data: stats, refresh } = await useFetch<DigitizeStats>('/api/digitizations')
 
 const cameraInput = ref<HTMLInputElement | null>(null)
 const galleryInput = ref<HTMLInputElement | null>(null)
 const busy = ref(false)
 const error = ref('')
+const discardBusy = ref<number | null>(null)
 
 const ACCEPTED_MIMES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX_SIDE = 2000
@@ -105,6 +106,31 @@ async function upload(file?: File) {
 }
 
 const fmtDateTime = (v: string): string => `${String(v).slice(0, 10)} ${String(v).slice(11, 16)}`
+
+/**
+ * E02-REQ-11 — discard a photo uploaded by mistake: the pending row and its
+ * scan are deleted for good (with a confirm step, like the member delete).
+ * Confirmed digitizations are protected by INV-4 — the server refuses those.
+ */
+async function discard(d: DigitizeStats['pending'][number]) {
+  if (discardBusy.value !== null) return
+  if (!window.confirm(`Discard Upload #${d.id}? The photo is deleted for good.`)) {
+    return
+  }
+  discardBusy.value = d.id
+  error.value = ''
+  try {
+    await $fetch(`/api/digitizations/${d.id}`, { method: 'DELETE' })
+  } catch {
+    error.value = 'Could not discard the upload. Please try again.'
+    discardBusy.value = null
+    return
+  }
+  // The row is gone for good at this point — a failed list refresh must not
+  // claim the discard itself failed; the row just lingers until the next load.
+  await refresh().catch(() => {})
+  discardBusy.value = null
+}
 </script>
 
 <template>
@@ -162,12 +188,20 @@ const fmtDateTime = (v: string): string => `${String(v).slice(0, 10)} ${String(v
           No uploads waiting. Digitized forms appear here until you review and confirm them.
         </p>
         <ul v-else class="member-list" style="margin-bottom: 0">
-          <li v-for="d in stats.pending" :key="d.id">
+          <li v-for="d in stats.pending" :key="d.id" class="pending-row">
             <NuxtLink :to="`/digitize/${d.id}`" class="member-row">
               <span>Upload #{{ d.id }}</span>
               <span class="member-name">Photo uploaded — fill the form</span>
               <span class="member-section">{{ fmtDateTime(d.created_at) }}</span>
             </NuxtLink>
+            <button
+              class="btn btn-danger"
+              type="button"
+              :disabled="discardBusy !== null"
+              @click="discard(d)"
+            >
+              {{ discardBusy === d.id ? 'Discarding…' : 'Discard' }}
+            </button>
           </li>
         </ul>
       </section>
