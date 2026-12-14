@@ -109,11 +109,16 @@ function realDate(v: string): boolean {
   )
 }
 
-/** Canonical match against an enum list, tolerant of vendor case drift; null = drop. */
+/** Canonical match against an enum list, tolerant of vendor case/dash drift; null = drop. */
 function enumValue(value: string, options: readonly string[]): string | null {
   const exact = options.find((o) => o === value)
   if (exact !== undefined) return exact
-  const loose = options.find((o) => o.toLowerCase() === value.toLowerCase())
+  // Models routinely rewrite the en-dashes in the section names ("6–11" → "6-11");
+  // treat any dash character and case as equivalent, then return the CANONICAL
+  // option so prefill always matches the form's exact values.
+  const fold = (s: string): string =>
+    s.toLowerCase().replace(/[\u2010-\u2015\u2212]/g, '-')
+  const loose = options.find((o) => fold(o) === fold(value))
   return loose ?? null
 }
 
