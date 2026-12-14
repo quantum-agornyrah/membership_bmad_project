@@ -45,14 +45,7 @@ async function onSubmit(payload: Record<string, unknown>) {
 
 <template>
   <div>
-    <header class="app-header">
-      <div class="header-inner">
-        <div>
-          <h1>Review digitized form</h1>
-          <p class="subtitle">St. John the Baptist Parish — Catholic Youth Organization, Akwaley, Kasoa</p>
-        </div>
-      </div>
-    </header>
+    <AppHeader />
 
     <main class="container">
       <p v-if="!dig" class="empty">
@@ -61,13 +54,16 @@ async function onSubmit(payload: Record<string, unknown>) {
 
       <template v-else>
         <div class="list-head">
-          <h2>Upload #{{ dig.id }}</h2>
+          <div class="detail-head">
+            <h1 class="page-title">Review digitized form</h1>
+            <span class="detail-number">Upload #{{ dig.id }}</span>
+          </div>
           <NuxtLink class="btn" to="/digitize">Back to digitize</NuxtLink>
         </div>
 
         <!-- Already confirmed: read-only pointer to the member it produced. -->
         <template v-if="dig.confirmed">
-          <p class="banner banner-deleted" style="color: var(--cyo-green); background: var(--cyo-green-soft); border-color: var(--line)">
+          <p class="banner banner-success">
             This digitization is already confirmed.
           </p>
           <NuxtLink v-if="dig.member_id" class="btn btn-primary" :to="`/members/${dig.member_id}`">

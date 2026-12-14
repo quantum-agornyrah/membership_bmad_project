@@ -114,14 +114,7 @@ async function onSubmit(payload: Record<string, unknown>) {
 
 <template>
   <div>
-    <header class="app-header">
-      <div class="header-inner">
-        <div>
-          <h1>CYO Registration Form</h1>
-          <p class="subtitle">St. John the Baptist Parish — Catholic Youth Organization, Akwaley, Kasoa</p>
-        </div>
-      </div>
-    </header>
+    <AppHeader />
 
     <main class="container">
       <p v-if="!m" class="empty">
@@ -138,7 +131,7 @@ async function onSubmit(payload: Record<string, unknown>) {
 
         <template v-else>
           <div class="list-head">
-            <h2>Edit member · {{ m.displayNumber }}</h2>
+            <h1 class="page-title">Edit member · {{ m.displayNumber }}</h1>
           </div>
 
           <p v-if="error" class="form-error" role="alert">{{ error }}</p>

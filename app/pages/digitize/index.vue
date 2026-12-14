@@ -109,18 +109,11 @@ const fmtDateTime = (v: string): string => `${String(v).slice(0, 10)} ${String(v
 
 <template>
   <div>
-    <header class="app-header">
-      <div class="header-inner">
-        <div>
-          <h1>Digitize paper forms</h1>
-          <p class="subtitle">St. John the Baptist Parish — Catholic Youth Organization, Akwaley, Kasoa</p>
-        </div>
-      </div>
-    </header>
+    <AppHeader />
 
     <main class="container">
       <div class="list-head">
-        <h2>Digitize form</h2>
+        <h1 class="page-title">Digitize paper forms</h1>
         <div class="detail-actions">
           <span class="form-note" style="margin: 0">{{ stats?.confirmedCount ?? 0 }} digitized</span>
           <NuxtLink class="btn" to="/">Back to members</NuxtLink>

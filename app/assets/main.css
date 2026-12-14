@@ -1,16 +1,71 @@
-/* CYO Membership — form-like green theme, single column below ~720 px, no horizontal scroll */
+/* CYO Membership — UI system (Story 4.1 skin).
+ * Token discipline per DESIGN.md: Raw → Semantic → Component.
+ * Every color, type and shape value in this file resolves to a token declared
+ * in :root — no hex literal may appear outside the :root block.
+ * Single column below ~720 px, no horizontal scroll. */
 
 :root {
-  --cyo-green: #1b5e20;
-  --cyo-green-mid: #2e7d32;
-  --cyo-green-soft: #e8f3e9;
-  --ink: #212121;
-  --ink-soft: #5c6b5d;
-  --line: #cfd8cf;
-  --bg: #f6f8f6;
-  --card: #ffffff;
-  --flag: #b26a00;
-  --error: #b3261e;
+  /* ---------- Raw palette — the ONLY place hex literals live ---------- */
+  --raw-green: #006830;
+  --raw-white: #ffffff;
+  --raw-green-deep: #0c3b21;
+  --raw-green-soft: #e8f3ea;
+  --raw-gold: #f0b429;
+  --raw-gold-ink: #231a00;
+  --raw-page: #f6f8f6;
+  --raw-ink: #1c2b21;
+  --raw-muted: #56655a;
+  --raw-line: #d9e4db;
+  --raw-red: #b3261e;
+  --raw-red-deep: #8f1d17;
+  --raw-red-bg: #fdecea;
+  --raw-red-line: #f5c6c3;
+  --raw-flag-bg: #fff4e0;
+  --raw-flag-line: #f2d9ad;
+  --raw-flag-ink: #b26a00;
+  --raw-nav-idle: #cfe3d5;
+  --raw-on-green-line: #ffffffb3; /* white @ 70% — hairline on green */
+  --raw-on-green-hover: #ffffff1f; /* white @ 12% — hover wash on green */
+
+  /* ---------- Semantic colors (DESIGN.md names) ---------- */
+  --primary: var(--raw-green);
+  --primary-foreground: var(--raw-white);
+  --primary-deep: var(--raw-green-deep);
+  --primary-soft: var(--raw-green-soft);
+  --accent: var(--raw-gold);
+  --accent-foreground: var(--raw-gold-ink);
+  --background: var(--raw-page);
+  --card: var(--raw-white);
+  --foreground: var(--raw-ink);
+  --muted-foreground: var(--raw-muted);
+  --border: var(--raw-line);
+  --ring: var(--raw-green);
+  --destructive: var(--raw-red);
+  --destructive-foreground: var(--raw-white);
+  --destructive-deep: var(--raw-red-deep);
+  --destructive-bg: var(--raw-red-bg);
+  --destructive-line: var(--raw-red-line);
+  --flag: var(--raw-flag-ink);
+  --flag-bg: var(--raw-flag-bg);
+  --flag-line: var(--raw-flag-line);
+  --nav-idle: var(--raw-nav-idle);
+  --on-green-line: var(--raw-on-green-line);
+  --on-green-hover: var(--raw-on-green-hover);
+
+  /* ---------- Typography — system stack, no CDN fonts ---------- */
+  --font-body: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif;
+  --size-page-title: 20px;
+  --size-section-title: 16px;
+  --size-body: 15px;
+  --size-label: 12.5px;
+  --size-caption: 12.5px;
+
+  /* ---------- Shape & spacing (4-based) ---------- */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --card-padding: 16px;
+  --container-max: 1100px;
 }
 
 *,
@@ -26,11 +81,11 @@ body {
 }
 
 body {
-  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif;
-  font-size: 15px;
-  line-height: 1.45;
-  color: var(--ink);
-  background: var(--bg);
+  font-family: var(--font-body);
+  font-size: var(--size-body);
+  line-height: 1.5;
+  color: var(--foreground);
+  background: var(--background);
   -webkit-font-smoothing: antialiased;
   overflow-wrap: anywhere;
 }
@@ -43,84 +98,177 @@ h3 {
 }
 
 a {
-  color: var(--cyo-green-mid);
+  color: var(--primary);
 }
 
-/* ---------- Header (the form's green masthead) ---------- */
+/* One focus-ring style everywhere (DESIGN.md). */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* ---------- App header (the only persistent chrome) ---------- */
 
 .app-header {
-  background: var(--cyo-green);
-  color: #fff;
-  padding: 14px 16px;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .header-inner {
-  max-width: 960px;
+  max-width: var(--container-max);
   margin: 0 auto;
+  padding: 10px 20px;
   display: flex;
-  align-items: baseline;
-  gap: 12px;
+  align-items: center;
+  gap: 10px 24px;
   flex-wrap: wrap;
 }
 
-.app-header h1 {
-  font-size: 20px;
-  margin: 0;
-}
-
-.app-header .subtitle {
-  margin: 2px 0 0;
-  font-size: 12.5px;
-  opacity: 0.85;
-}
-
-.header-user {
-  margin-left: auto;
+.brand {
   display: flex;
   align-items: center;
   gap: 10px;
+  color: var(--primary-foreground);
+  text-decoration: none;
+}
+
+/* The roundel sits only on a white chip (logo rule), never on green. */
+.logo-chip {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  background: var(--card);
+  border-radius: var(--radius-lg);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.logo-chip img {
+  width: 32px;
+  height: 32px;
+  display: block;
+}
+
+.wordmark {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--primary-foreground);
+}
+
+.app-nav {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.app-nav a {
+  color: var(--nav-idle);
+  text-decoration: none;
+  padding: 6px 2px 8px; /* 8px text-to-underline offset (DESIGN.md) */
+  border-bottom: 3px solid transparent;
+}
+
+.app-nav a:hover {
+  color: var(--primary-foreground);
+  background: var(--on-green-hover);
+}
+
+/* Active nav: white text, gold underline. */
+.app-nav a.active {
+  color: var(--primary-foreground);
+  border-bottom-color: var(--accent);
+}
+
+/* Pending-submissions gold chip — a count only, never submission data. */
+.count-chip {
+  display: inline-block;
+  margin-left: 5px;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 1px 7px;
+  vertical-align: 1px;
+}
+
+.header-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   font-size: 13.5px;
+  color: var(--nav-idle);
+}
+
+.header-user-name {
+  color: var(--primary-foreground);
+  font-weight: 600;
+}
+
+/* ---------- Page heading (token type ramp) ---------- */
+
+.page-title {
+  margin: 0 0 8px;
+  font-size: var(--size-page-title);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--primary-deep);
+}
+
+.list-head .page-title,
+.detail-head .page-title {
+  margin: 0;
 }
 
 /* ---------- Layout ---------- */
 
 .container {
-  max-width: 960px;
+  max-width: var(--container-max);
   margin: 0 auto;
   padding: 20px 16px 48px;
 }
 
 .card {
   background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--card-padding);
   margin-bottom: 16px;
 }
 
 .section-title {
-  color: var(--cyo-green);
-  font-size: 15px;
-  font-weight: 700;
-  border-bottom: 2px solid var(--cyo-green-mid);
+  color: var(--primary-deep);
+  font-size: var(--size-section-title);
+  font-weight: 600;
+  border-bottom: 2px solid var(--primary);
   padding-bottom: 6px;
   margin-bottom: 12px;
 }
 
 .form-note {
-  color: var(--ink-soft);
+  color: var(--muted-foreground);
   font-size: 13px;
   margin: 0 0 16px;
 }
 
 .form-error {
-  background: #fdecea;
-  border: 1px solid #f5c6c3;
-  color: var(--error);
-  border-radius: 6px;
+  background: var(--destructive-bg);
+  border: 1px solid var(--destructive-line);
+  color: var(--destructive);
+  border-radius: var(--radius-sm);
   padding: 10px 12px;
   margin-bottom: 16px;
   font-size: 14px;
+}
+
+/* Three-class selector so it beats `.field .hint` — both classes sit on the
+   same span, and `.field .hint` (muted grey) would otherwise win. */
+.field .hint.field-error {
+  color: var(--destructive);
 }
 
 /* ---------- Buttons & links ---------- */
@@ -128,8 +276,9 @@ a {
 .btn {
   display: inline-block;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   padding: 8px 14px;
+  font-family: inherit;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -138,22 +287,22 @@ a {
 }
 
 .btn-primary {
-  background: var(--cyo-green-mid);
-  color: #fff;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .btn-primary:hover {
-  background: var(--cyo-green);
+  background: var(--primary-deep);
 }
 
 .btn-ghost {
   background: transparent;
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.7);
+  color: var(--primary-foreground);
+  border-color: var(--on-green-line);
 }
 
 .btn-ghost:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--on-green-hover);
 }
 
 .btn[disabled] {
@@ -181,34 +330,36 @@ a {
 }
 
 .field label {
-  font-size: 13px;
+  font-size: var(--size-label);
   font-weight: 600;
-  color: var(--ink);
+  color: var(--primary-deep);
 }
 
 .field .hint {
   font-size: 12px;
-  color: var(--ink-soft);
+  color: var(--muted-foreground);
 }
 
 .field input[type='text'],
+.field input[type='password'],
 .field input[type='date'],
 .field input[type='email'],
 .field input[type='tel'],
 .field input[type='number'] {
   width: 100%;
   padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-family: inherit;
   font-size: 14px;
-  background: #fff;
-  color: var(--ink);
+  background: var(--card);
+  color: var(--foreground);
 }
 
 .field input:focus {
-  outline: 2px solid var(--cyo-green-mid);
-  outline-offset: 0;
-  border-color: var(--cyo-green-mid);
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-color: var(--ring);
 }
 
 .radio-row {
@@ -244,7 +395,7 @@ a {
 }
 
 .check-grid input[type='checkbox'] {
-  accent-color: var(--cyo-green-mid);
+  accent-color: var(--primary);
   width: 16px;
   height: 16px;
 }
@@ -252,13 +403,13 @@ a {
 .other-box {
   margin-top: 8px;
   padding: 10px;
-  border: 1px dashed var(--line);
-  border-radius: 6px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
 }
 
 .declaration-text {
   font-size: 13px;
-  color: var(--ink-soft);
+  color: var(--muted-foreground);
   margin: 0 0 12px;
 }
 
@@ -296,23 +447,23 @@ a {
   gap: 4px 14px;
   align-items: baseline;
   padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
   margin-bottom: 8px;
   background: var(--card);
   text-decoration: none;
-  color: var(--ink);
+  color: var(--foreground);
 }
 
 .member-row:hover {
-  border-color: var(--cyo-green-mid);
-  background: var(--cyo-green-soft);
+  border-color: var(--primary);
+  background: var(--primary-soft);
 }
 
 .member-number {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--cyo-green);
+  color: var(--primary-deep);
 }
 
 .member-name {
@@ -322,7 +473,7 @@ a {
 
 .member-section {
   font-size: 13px;
-  color: var(--ink-soft);
+  color: var(--muted-foreground);
   justify-self: end;
   text-align: right;
 }
@@ -332,18 +483,18 @@ a {
   font-size: 12.5px;
   font-weight: 600;
   color: var(--flag);
-  background: #fff4e0;
-  border: 1px solid #f2d9ad;
+  background: var(--flag-bg);
+  border: 1px solid var(--flag-line);
   border-radius: 4px;
   padding: 2px 8px;
   width: fit-content;
 }
 
 .empty {
-  color: var(--ink-soft);
+  color: var(--muted-foreground);
   background: var(--card);
-  border: 1px dashed var(--line);
-  border-radius: 8px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
   padding: 24px;
   text-align: center;
 }
@@ -364,7 +515,7 @@ a {
 
 .detail-number {
   font-weight: 700;
-  color: var(--cyo-green);
+  color: var(--primary-deep);
   font-variant-numeric: tabular-nums;
 }
 
@@ -372,8 +523,8 @@ a {
   font-size: 12.5px;
   font-weight: 600;
   color: var(--flag);
-  background: #fff4e0;
-  border: 1px solid #f2d9ad;
+  background: var(--flag-bg);
+  border: 1px solid var(--flag-line);
   border-radius: 4px;
   padding: 2px 8px;
 }
@@ -392,7 +543,7 @@ dl.field-pairs > div {
 dl.field-pairs dt {
   font-size: 12.5px;
   font-weight: 700;
-  color: var(--ink-soft);
+  color: var(--muted-foreground);
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
@@ -410,9 +561,9 @@ dl.field-pairs dd {
 }
 
 .chip {
-  background: var(--cyo-green-soft);
-  border: 1px solid var(--line);
-  color: var(--cyo-green);
+  background: var(--primary-soft);
+  border: 1px solid var(--border);
+  color: var(--primary-deep);
   font-size: 13px;
   font-weight: 600;
   border-radius: 999px;
@@ -438,18 +589,19 @@ dl.field-pairs dd {
   width: 100%;
   min-width: 0;
   padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-family: inherit;
   font-size: 14px;
-  background: #fff;
-  color: var(--ink);
+  background: var(--card);
+  color: var(--foreground);
 }
 
 .toolbar select:focus,
 .toolbar input[type='search']:focus {
-  outline: 2px solid var(--cyo-green-mid);
-  outline-offset: 0;
-  border-color: var(--cyo-green-mid);
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-color: var(--ring);
 }
 
 .toolbar-actions {
@@ -460,22 +612,22 @@ dl.field-pairs dd {
 }
 
 .btn-plain {
-  background: #fff;
-  border-color: var(--line);
-  color: var(--ink);
+  background: var(--card);
+  border-color: var(--border);
+  color: var(--primary-deep);
 }
 
 .btn-plain:hover {
-  border-color: var(--cyo-green-mid);
+  border-color: var(--primary);
 }
 
 .btn-danger {
-  background: var(--error);
-  color: #fff;
+  background: var(--destructive);
+  color: var(--destructive-foreground);
 }
 
 .btn-danger:hover {
-  background: #8f1d17;
+  background: var(--destructive-deep);
 }
 
 .badge {
@@ -488,13 +640,13 @@ dl.field-pairs dd {
 }
 
 .badge-deleted {
-  color: var(--error);
-  background: #fdecea;
-  border: 1px solid #f5c6c3;
+  color: var(--destructive);
+  background: var(--destructive-bg);
+  border: 1px solid var(--destructive-line);
 }
 
 .banner {
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: 10px 12px;
   margin: 0 0 16px;
   font-size: 14px;
@@ -502,9 +654,15 @@ dl.field-pairs dd {
 }
 
 .banner-deleted {
-  color: var(--error);
-  background: #fdecea;
-  border: 1px solid #f5c6c3;
+  color: var(--destructive);
+  background: var(--destructive-bg);
+  border: 1px solid var(--destructive-line);
+}
+
+.banner-success {
+  color: var(--primary-deep);
+  background: var(--primary-soft);
+  border: 1px solid var(--border);
 }
 
 .detail-actions {
@@ -514,26 +672,76 @@ dl.field-pairs dd {
   flex-wrap: wrap;
 }
 
-/* ---------- Login ---------- */
+/* ---------- Login (centered card on a watermarked page) ---------- */
 
 .login-wrap {
+  position: relative;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+}
+
+/* The roundel as a decorative watermark: 12% opacity, never interactive. */
+.login-watermark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(72vmin, 560px);
+  height: auto;
+  opacity: 0.12;
+  pointer-events: none;
+  user-select: none;
+}
+
+.login-main {
+  position: relative;
+  flex: 1;
+  padding: 0 16px 40px;
 }
 
 .login-card {
+  position: relative;
   width: 100%;
-  max-width: 400px;
+  max-width: 420px;
   margin: 8vh auto 0;
   background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+}
+
+.login-card .logo-chip {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  margin: 0 auto 12px;
+}
+
+.login-card .logo-chip img {
+  width: 52px;
+  height: 52px;
+}
+
+.login-head {
+  text-align: center;
+}
+
+.login-title {
+  font-size: 18px;
+  color: var(--primary-deep);
+  margin: 0 0 2px;
+}
+
+.login-parish {
+  margin: 0 0 20px;
+  color: var(--muted-foreground);
+  font-size: 13.5px;
 }
 
 .login-card h2 {
-  color: var(--cyo-green);
+  color: var(--primary-deep);
   font-size: 18px;
 }
 
@@ -541,15 +749,62 @@ dl.field-pairs dd {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  margin-top: 16px;
+}
+
+.login-submit {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.login-motto {
+  margin: 16px 0 0;
+  text-align: center;
+  color: var(--muted-foreground);
+  font-size: var(--size-caption);
+}
+
+/* Password field with the ghost eye button on its right edge. */
+.pw-field {
+  position: relative;
+}
+
+/* Attribute selectors keep this above `.field input[type=...]`'s
+   `padding: 8px 10px` shorthand so typed text stays clear of the eye button. */
+.pw-field input[type='password'],
+.pw-field input[type='text'] {
+  width: 100%;
+  padding-right: 46px;
+}
+
+.eye-button {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--muted-foreground);
+  line-height: 0;
+}
+
+.eye-button:hover {
+  color: var(--primary-deep);
+  background: var(--primary-soft);
 }
 
 .login-footer {
+  position: relative;
   margin-top: auto;
   padding: 16px;
   text-align: center;
   font-size: 12px;
-  color: var(--ink-soft);
+  color: var(--muted-foreground);
 }
 
 /* ---------- Single column below ~720 px ---------- */
@@ -560,13 +815,24 @@ dl.field-pairs dd {
   }
 
   .header-inner {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
+    padding: 10px 12px 6px;
   }
 
   .header-user {
+    margin-left: auto;
+  }
+
+  /* Nav drops to its own row under brand + user. */
+  .app-nav {
     margin-left: 0;
+    order: 3;
+    width: 100%;
+    gap: 16px;
+    overflow-x: auto;
+  }
+
+  .app-nav a {
+    padding: 12px 2px; /* ~44 px touch target */
   }
 
   .field-grid,
@@ -590,7 +856,7 @@ dl.field-pairs dd {
   }
 
   .login-card {
-    /* width:100% + auto margins: gutters come from .container's 12px padding, symmetric */
+    /* width:100% + auto margins: gutters come from .login-main's 16px padding, symmetric */
     margin: 4vh auto 0;
   }
 }
@@ -602,8 +868,7 @@ dl.field-pairs dd {
   max-width: 100%;
   height: auto;
   margin: 0 auto;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--background);
 }
-

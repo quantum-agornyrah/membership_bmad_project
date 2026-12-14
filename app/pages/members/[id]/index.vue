@@ -96,14 +96,7 @@ const fmtDateTime = (v: string | null | undefined): string =>
 
 <template>
   <div>
-    <header class="app-header">
-      <div class="header-inner">
-        <div>
-          <h1>Member</h1>
-          <p class="subtitle">St. John the Baptist Parish — Catholic Youth Organization, Akwaley, Kasoa</p>
-        </div>
-      </div>
-    </header>
+    <AppHeader />
 
     <main class="container">
       <p v-if="!m" class="empty">
@@ -113,7 +106,7 @@ const fmtDateTime = (v: string | null | undefined): string =>
       <template v-else>
         <div class="list-head">
           <div class="detail-head">
-            <h2>{{ m.full_name }}</h2>
+            <h1 class="page-title">{{ m.full_name }}</h1>
             <span class="detail-number">{{ m.displayNumber }}</span>
             <span v-if="m.missingContact" class="detail-flag">No usable contact</span>
           </div>
