@@ -928,6 +928,34 @@ dl.field-pairs dd {
   border: 1px solid var(--border);
 }
 
+/* Story 2.4 — the AI reader's "reading…" strip on the review screen: the
+   whole strip pulses with the roster-shimmer keyframes while the vendor
+   call is in flight; steady under reduced motion. */
+.ai-strip-reading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+  color: var(--muted-foreground);
+  background: var(--primary-soft);
+  border: 1px solid var(--border);
+  animation: roster-shimmer 1.4s ease-in-out infinite;
+}
+
+.ai-strip-reading .skel {
+  flex: 1;
+  min-width: 120px;
+  background: var(--border);
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-strip-reading {
+    animation: none;
+  }
+}
+
 .detail-actions {
   display: flex;
   align-items: center;

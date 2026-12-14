@@ -1,9 +1,19 @@
 <script setup lang="ts">
 /**
- * E02-REQ-03 / E02-REQ-04 — review screen: the scan beside a blank A–H
- * MemberForm (no extraction exists yet), and the Confirm button that creates
- * the numbered member through the shared registry path. Nothing is confirmed
- * until this POST lands (INV-2).
+ * E02-REQ-02..05 / E02-REQ-07 — review screen: the scan beside the A–H
+ * MemberForm, and the Confirm button that creates the numbered member through
+ * the shared registry path. Nothing is confirmed until this POST lands (INV-2).
+ *
+ * Story 2.4 — when EXTRACTION_ENABLED is on, opening an UNCONFIRMED review
+ * fires one POST to the extract route whose stored proposals pre-fill the
+ * form (E02-REQ-02); unreadable fields stay blank (E02-REQ-03). The extract
+ * runs in the browser and the form stays unmounted until it lands, because
+ * MemberForm seeds its `initial` once at setup (same seeding pattern as
+ * submissions/[id].vue). The SSR markup depends only on the flag (a
+ * deterministic env read, identical on server and client), never on the
+ * extract result or the network — with the switch off this page is exactly as
+ * it was, awaits included. The secretary still reviews and confirms everything
+ * (INV-2).
  */
 interface DigitizationMeta {
   id: number
@@ -11,6 +21,7 @@ interface DigitizationMeta {
   member_id: number | null
   confirmed: boolean
   confirmed_at: string | null
+  extractionEnabled: boolean
 }
 
 const route = useRoute()
@@ -40,6 +51,52 @@ async function onSubmit(payload: Record<string, unknown>) {
       window.scrollTo({ top: 0, behavior: 'smooth' })
     }
   }
+}
+
+// ---- Story 2.4 — AI pre-fill -------------------------------------------------
+
+type ExtractNote = '' | 'reading' | 'failed' | 'setup' | 'capped'
+
+/** Null = nothing was proposed → the form stays as blank as it ever was. */
+const proposals = ref<Record<string, string | string[]> | null>(null)
+const extractNote = ref<ExtractNote>('')
+/** Form mounts only once the extract settled — the one-time `initial` seed. */
+const busyGate = ref(false)
+
+const wantsExtract = computed(
+  () => !!dig.value && !dig.value.confirmed && dig.value.extractionEnabled === true
+)
+
+async function runExtract() {
+  if (!dig.value) return
+  // Gate first: a re-read (Try again) unmounts the form so the remount
+  // re-seeds `initial` with the fresh proposals — MemberForm seeds once at
+  // setup, so an already-mounted blank form would never pick them up.
+  busyGate.value = true
+  extractNote.value = 'reading'
+  try {
+    const res = await $fetch<{ proposals: Record<string, string | string[]> }>(
+      `/api/digitizations/${dig.value.id}/extract`,
+      { method: 'POST' }
+    )
+    proposals.value =
+      res.proposals && Object.keys(res.proposals).length > 0 ? res.proposals : null
+    extractNote.value = ''
+  } catch (e: unknown) {
+    const status = (e as { statusCode?: number })?.statusCode
+    proposals.value = null
+    extractNote.value = status === 503 ? 'setup' : status === 429 ? 'capped' : 'failed'
+  }
+  busyGate.value = false
+}
+
+// The decision must compute identically on server and client so hydration
+// matches; only the client ever calls. The route is idempotent (stored
+// proposals), so even a re-opened tab never reads the photo twice.
+if (wantsExtract.value) {
+  busyGate.value = true
+  extractNote.value = 'reading'
+  if (import.meta.client) void runExtract()
 }
 </script>
 
@@ -80,9 +137,36 @@ async function onSubmit(payload: Record<string, unknown>) {
             <img class="scan-preview" :src="`/api/digitizations/${dig.id}/scan`" alt="Photographed paper registration form" />
           </section>
 
-          <!-- E02-REQ-03 / E02-REQ-04 — every field blank and editable,
-               the same MemberForm the "New member" page uses. -->
-          <MemberForm ref="formRef" submit-label="Confirm digitization" @submit="onSubmit" />
+          <!-- Story 2.4 — AI reader strip, above the form. Manual entry is
+               never blocked: every state except 'reading' shows the form. -->
+          <div v-if="extractNote === 'reading'" class="banner ai-strip-reading" role="status">
+            <span>The AI reader is reading the photo…</span>
+            <span class="skel" aria-hidden="true"></span>
+          </div>
+          <p v-else-if="proposals" class="banner banner-success" role="status">
+            The AI reader filled in what it could — please check every field before confirming.
+          </p>
+          <p v-else-if="extractNote === 'setup'" class="banner banner-error" role="status">
+            AI reader is not set up — please type the fields.
+          </p>
+          <p v-else-if="extractNote === 'capped'" class="banner banner-error" role="status">
+            Today's AI reading limit is reached — type the fields.
+          </p>
+          <div v-else-if="extractNote === 'failed'" class="banner banner-error" role="status">
+            <span>AI could not read this photo — type the fields.</span>
+            <button class="btn btn-plain" type="button" @click="runExtract">Try again</button>
+          </div>
+
+          <!-- E02-REQ-03 / E02-REQ-04 — every field editable, the same
+               MemberForm the "New member" page uses; story 2.4 seeds it with
+               the proposals once the reader settles (blank without them). -->
+          <MemberForm
+            v-if="!busyGate"
+            ref="formRef"
+            :initial="proposals"
+            submit-label="Confirm digitization"
+            @submit="onSubmit"
+          />
         </template>
       </template>
     </main>
