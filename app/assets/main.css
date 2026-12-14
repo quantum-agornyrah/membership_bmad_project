@@ -435,6 +435,10 @@ a {
   margin: 0;
 }
 
+/* ---------- Roster register (E04 story 4.2) ---------- */
+
+/* Kept: the queue pages (submissions, digitize) still render list rows with
+   these classes — only the roster moved to the register table. */
 .member-list {
   list-style: none;
   margin: 0;
@@ -460,12 +464,6 @@ a {
   background: var(--primary-soft);
 }
 
-.member-number {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--primary-deep);
-}
-
 .member-name {
   font-weight: 600;
   overflow-wrap: anywhere;
@@ -476,6 +474,246 @@ a {
   color: var(--muted-foreground);
   justify-self: end;
   text-align: right;
+}
+
+.list-title {
+  min-width: 0;
+}
+
+/* "23 members · newest first" — live count beside the title (E04-REQ-08). */
+.list-count {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--primary-deep);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The roster card holds the whole table pattern: heads, rows, pager bar. */
+.roster-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.roster {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.roster th {
+  text-align: left;
+  white-space: nowrap;
+  padding: 9px 12px;
+  background: var(--primary-soft);
+  color: var(--primary-deep);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Cells: 13.5 tabular (DESIGN.md table-cell), rows 48px tall. */
+.roster td {
+  height: 48px;
+  padding: 5px 12px;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.roster tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Row is one link: the NuxtLink in the Name cell stretches its ::after over
+   the whole row, so Tab reaches exactly one link per row and a tap anywhere
+   on the row opens the member. */
+.roster-row {
+  position: relative;
+}
+
+.roster-row:hover {
+  background: var(--primary-soft);
+}
+
+.row-link {
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.row-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.col-num {
+  width: 122px;
+}
+
+.col-section {
+  width: 216px;
+}
+
+.col-chev {
+  width: 34px;
+}
+
+/* CYO-NNNN soft pill (DESIGN.md data table). */
+.num-pill {
+  display: inline-block;
+  background: var(--primary-soft);
+  border: 1px solid var(--border);
+  color: var(--primary-deep);
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 2px 10px;
+  white-space: nowrap;
+}
+
+.badge-section {
+  background: var(--primary-soft);
+  color: var(--primary-deep);
+  border: 1px solid var(--border);
+}
+
+.roster-contact {
+  color: var(--muted-foreground);
+}
+
+/* 720–1023px — Contact truncates with the full value in the cell's title
+   (EXPERIENCE.md responsive table). Fixed layout makes the cell clip. */
+@media (min-width: 721px) and (max-width: 1023px) {
+  .roster {
+    table-layout: fixed;
+  }
+
+  .roster-contact {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* The "No usable contact" flag reads on the mobile card, not the desktop
+   table (there the Contact cell simply shows an em dash). */
+.contact-flag {
+  display: none;
+}
+
+.roster-chev {
+  color: var(--muted-foreground);
+  text-align: right;
+}
+
+/* Pager bar below the table (E04-REQ-07). */
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+.pager-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.pager-count b {
+  color: var(--primary-deep);
+}
+
+.pager-pages {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.pg {
+  min-width: 44px;
+  height: 44px;
+  display: inline-grid;
+  place-items: center;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--primary-deep);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pg:hover:not([disabled]):not(.on) {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+.pg.on {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+  cursor: default;
+}
+
+.pg[disabled] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.pg-gap {
+  min-width: 20px;
+  text-align: center;
+  color: var(--muted-foreground);
+}
+
+/* Loading: 6 skeleton rows in table shape; shimmer off under reduced motion. */
+.skel {
+  display: block;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  animation: roster-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes roster-shimmer {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skel {
+    animation: none;
+  }
+}
+
+.empty-lead {
+  margin: 0;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.empty-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
 }
 
 .flag {
@@ -654,6 +892,18 @@ dl.field-pairs dd {
 }
 
 .banner-deleted {
+  color: var(--destructive);
+  background: var(--destructive-bg);
+  border: 1px solid var(--destructive-line);
+}
+
+/* Error loading a page of data: red banner + Retry beside the message. */
+.banner-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  flex-wrap: wrap;
   color: var(--destructive);
   background: var(--destructive-bg);
   border: 1px solid var(--destructive-line);
@@ -853,6 +1103,87 @@ dl.field-pairs dd {
   .member-section {
     justify-self: start;
     text-align: left;
+  }
+
+  /* E04-REQ-09 — roster rows become stacked cards: Number + Name primary
+     line, Contact + Section second. Same order, same pager; centered. */
+  .roster-card {
+    background: none;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .roster,
+  .roster tbody {
+    display: block;
+  }
+
+  .roster thead {
+    display: none;
+  }
+
+  .roster-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'num name'
+      'contact section';
+    gap: 4px 10px;
+    align-items: center;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    margin-bottom: 8px;
+    background: var(--card);
+  }
+
+  .roster td {
+    display: block;
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .roster-num {
+    grid-area: num;
+  }
+
+  .roster-name {
+    grid-area: name;
+  }
+
+  .roster-contact {
+    grid-area: contact;
+    margin-top: 6px;
+  }
+
+  .roster-section {
+    grid-area: section;
+    justify-self: end;
+    margin-top: 6px;
+  }
+
+  .roster-chev {
+    display: none;
+  }
+
+  /* The flag reads on the mobile card (desktop table shows “—” instead). */
+  .contact-flag {
+    display: inline-block;
+    margin-left: 6px;
+  }
+
+  .pager {
+    justify-content: center;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  .pager-pages {
+    margin-left: 0;
   }
 
   .login-card {
