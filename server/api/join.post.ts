@@ -49,6 +49,11 @@ export default defineEventHandler(async (event) => {
   // it at approve.
   delete body.section
 
+  // E04-REQ-11 / INV-5: the public form has no signature field either — a
+  // drawn signature is secretary evidence only, and its bytes must NEVER land
+  // in `form_data` JSON. Dropped like the section.
+  delete body.signature
+
   // 1. Honeypot — silently accept and store nothing.
   const honeypot = body.website
   if (honeypot !== undefined && honeypot !== null && String(honeypot) !== '') {
@@ -67,9 +72,15 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  // 3. The shared validator — same rules as every other write path, minus
-  // the section requirement the applicant cannot answer.
-  const { errors, values } = validateMemberForm(body, { requireSection: false })
+  // 3. The shared validator — same rules as every other write path, minus the
+  // section requirement the applicant cannot answer (E03-REQ-02) and, since
+  // E04 story 4.3, minus the declaration: /join shows no signature field at
+  // all (E04-REQ-11), while legacy fixtures still sending `declared_by` are
+  // accepted and stored as before.
+  const { errors, values } = validateMemberForm(body, {
+    requireSection: false,
+    requireDeclaration: false
+  })
   if (Object.keys(errors).length > 0) {
     throw createError({
       statusCode: 400,
@@ -106,9 +117,12 @@ export default defineEventHandler(async (event) => {
   // 5. Store the applicant's original — normalized once, immutable from here
   // (AD-6). NB: sql.json() hands the driver a real JSON parameter;
   // pre-stringifying would store a jsonb *string* instead of an object.
+  // The signature byte fields are stripped here (and the body key was dropped
+  // up front): form_data keeps its exact today-shape, never signature bytes.
+  const { signature: _sig, signature_mime: _mime, ...stored } = values
   await sql`
     INSERT INTO submissions (form_data, submitted_ip)
-    VALUES (${sql.json({ ...values })}, ${ip})
+    VALUES (${sql.json({ ...stored })}, ${ip})
   `
 
   setResponseStatus(event, 201)

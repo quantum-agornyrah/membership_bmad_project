@@ -69,10 +69,16 @@ const props = withDefaults(
     submitLabel?: string
     /** Public /join (E03-REQ-02): skip the section radios and their check — the secretary assigns it. */
     hideSection?: boolean
+    /**
+     * E04 story 4.3 (E04-REQ-11): the public /join hides the whole H declaration —
+     * no signature pad, no typed name. The four secretary forms keep it and swap
+     * the old typed input for the finger-drawn SignaturePad.
+     */
+    hideDeclaration?: boolean
     /** Where Cancel links; the public page must not link back into the app. */
     cancelTo?: string
   }>(),
-  { initial: null, submitLabel: 'Save member', hideSection: false, cancelTo: '/' }
+  { initial: null, submitLabel: 'Save member', hideSection: false, hideDeclaration: false, cancelTo: '/' }
 )
 
 const emptyForm = (): FormState => ({
@@ -123,6 +129,16 @@ if (props.initial) {
 const errors = reactive<Record<string, string>>({})
 const busy = ref(false)
 
+// E04 story 4.3 — the finger-drawn pad replaces the typed signature input on
+// the four secretary forms; join (hideDeclaration) renders no pad at all.
+interface SignaturePadApi {
+  isEmpty(): boolean
+  toDataURL(type?: string): string
+  clear(): void
+  flash(): void
+}
+const padRef = ref<SignaturePadApi | null>(null)
+
 const emit = defineEmits<{
   (e: 'submit', payload: Record<string, unknown>): void
 }>()
@@ -152,7 +168,7 @@ const trinary = (v: '' | 'yes' | 'no'): boolean | null =>
 
 function buildPayload(): Record<string, unknown> {
   const ageNum = form.age.trim() === '' ? null : Number(form.age)
-  return {
+  const payload: Record<string, unknown> = {
     full_name: form.full_name,
     preferred_name: form.preferred_name,
     dob: form.dob,
@@ -184,6 +200,16 @@ function buildPayload(): Record<string, unknown> {
     declared_by: form.declared_by,
     declaration_date: form.declaration_date
   }
+
+  // E04 story 4.3 — ship the drawing as a PNG dataURL when there is one; the
+  // server decodes it to bytea and derives `declared_by` from the signed-in
+  // secretary. The typed `declared_by` above is the compatibility lane (edit
+  // pre-fill / legacy text); the server overwrites it whenever a drawing lands.
+  if (padRef.value && !padRef.value.isEmpty()) {
+    payload.signature = padRef.value.toDataURL('image/png')
+  }
+
+  return payload
 }
 
 function submit() {
@@ -196,10 +222,16 @@ function submit() {
   if (otherChecked.value && !form.other_text.trim()) {
     e.other_text = 'Enter what the member is interested in.'
   }
-  if (!form.declared_by.trim()) e.declared_by = 'Signature is required.'
+  // E04 story 4.3 — the four secretary forms (pad present) require a drawing;
+  // join (hideDeclaration) has no declaration at all so it is never gated here.
+  if (!props.hideDeclaration && padRef.value && padRef.value.isEmpty()) {
+    e.declared_by = 'Draw the signature before saving.'
+  }
   Object.keys(errors).forEach((k) => delete errors[k])
   Object.assign(errors, e)
   if (Object.keys(e).length > 0) {
+    // EXPERIENCE.md: the empty pad flashes its border red when it blocks a save.
+    if (e.declared_by) padRef.value?.flash()
     scrollToFirstError()
     return
   }
@@ -208,11 +240,20 @@ function submit() {
   emit('submit', buildPayload())
 }
 
+// Start of any stroke clears a lingering pad error (client-side or a
+// server-rejected drawing that the secretary is now redrawing over).
+function clearSignatureError() {
+  if (errors.declared_by) delete errors.declared_by
+  if (errors.signature) delete errors.signature
+}
+
 // Called by the parent after the API call fails with server-side validation errors.
 defineExpose({
   setServerErrors(fields: Record<string, string>) {
     Object.keys(errors).forEach((k) => delete errors[k])
     Object.assign(errors, fields)
+    // A rejected drawing (server forgery check) shows at the pad too.
+    if (fields.signature) padRef.value?.flash()
     scrollToFirstError()
   },
   releaseBusy() {
@@ -437,8 +478,10 @@ defineExpose({
       <span v-if="errors.photo_consent" class="hint field-error">{{ errors.photo_consent }}</span>
     </section>
 
-    <!-- H. Declaration -->
-    <section class="card">
+    <!-- Section H (declaration) — E04 story 4.3: the public /join page shows
+         no declaration at all (hideDeclaration); the four secretary forms keep
+         it, with the finger-drawn pad in place of the old text input. -->
+    <section v-if="!hideDeclaration" class="card">
       <h3 class="section-title">H. Declaration</h3>
       <p class="declaration-text">
         I, the undersigned parent/guardian (or member, if 18 and above), give permission for the member to
@@ -446,10 +489,12 @@ defineExpose({
         and regulations of the organization and the guidance of the parish priest and CYO officers.
       </p>
       <div class="field-grid">
-        <div class="field">
-          <label for="f-signature">Signature *</label>
-          <input id="f-signature" v-model="form.declared_by" type="text" />
-          <span v-if="errors.declared_by" class="hint field-error">{{ errors.declared_by }}</span>
+        <div class="field field-full">
+          <label id="f-signature-label">Signature *</label>
+          <SignaturePad ref="padRef" labelled-by="f-signature-label" @stroke="clearSignatureError" />
+          <span v-if="errors.declared_by || errors.signature" class="hint field-error">
+            {{ errors.declared_by || errors.signature }}
+          </span>
         </div>
         <div class="field">
           <label for="f-decl-date">Date</label>

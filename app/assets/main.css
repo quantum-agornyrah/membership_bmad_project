@@ -1203,3 +1203,104 @@ dl.field-pairs dd {
   border-radius: var(--radius-md);
   background: var(--background);
 }
+
+/* ---------- Signature (E04 story 4.3: the secretary signs with a finger) ---------- */
+
+/* The pad (DESIGN.md §signature-pad): white card, dashed border, ~180px,
+   dotted signing line with the caption at its left and the ghost ✕ Clear at
+   its right. Ink color comes from the pad component, which resolves
+   --primary-deep at runtime — no raw hex here either. */
+.sig-pad {
+  position: relative;
+  height: 180px;
+  background: var(--card);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.sig-pad-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  /* EXPERIENCE.md: strokes inside the pad must never scroll the page. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: crosshair;
+}
+
+.sig-hint {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 2px dotted var(--muted-foreground);
+  pointer-events: none; /* the line is decoration; strokes pass through */
+}
+
+.sig-caption {
+  font-size: var(--size-caption);
+  color: var(--muted-foreground);
+}
+
+.sig-clear {
+  pointer-events: auto;
+  min-height: 40px; /* phone-friendly touch target */
+  padding: 6px 10px;
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: var(--size-caption);
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.sig-clear:hover {
+  color: var(--primary-deep);
+}
+
+/* Empty pad blocked a save: the border pulses destructive red (EXPERIENCE.md
+   §State Patterns "Signature empty on save"). Class is removed on
+   animationend, so every blocked submit flashes again. */
+.pad-error {
+  border-color: var(--destructive);
+  animation: sig-pad-flash 0.45s linear 2;
+}
+
+@keyframes sig-pad-flash {
+  0%,
+  100% {
+    border-color: var(--destructive);
+  }
+  50% {
+    border-color: var(--border);
+  }
+}
+
+/* The stored drawing on the member record — same framing as the digitize
+   scan card, on paper white so ink reads like the register page. */
+.sig-card {
+  margin: 0 0 12px;
+  padding: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.sig-preview {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  margin: 0 auto;
+}
+

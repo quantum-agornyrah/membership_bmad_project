@@ -15,7 +15,7 @@ import { createMemberInTx } from '../utils/registry'
  * confirm cannot drift from this path. This route's behavior is unchanged.
  */
 export default defineEventHandler(async (event) => {
-  await requireAuth(event)
+  const secretary = await requireAuth(event)
 
   const body = ((await readBody<Record<string, unknown>>(event).catch(() => null)) ??
     {}) as Record<string, unknown>
@@ -25,6 +25,10 @@ export default defineEventHandler(async (event) => {
   if (Object.keys(errors).length > 0) {
     throw createError({ statusCode: 400, statusMessage: 'Validation failed', data: { errors }, fatal: true })
   }
+
+  // E04 story 4.3 — a drawn signature replaces the typed declaration: the
+  // server writes the declared_by line itself, from the signed-in secretary.
+  if (v.signature) v.declared_by = `Signed by ${secretary.name}`
 
   const sql = db()
 

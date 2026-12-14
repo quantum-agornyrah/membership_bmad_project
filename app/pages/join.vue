@@ -2,9 +2,11 @@
 /**
  * E03-REQ-01/02/03, AD-5 — the public registration form: the app's only page
  * outside the secretary sign-in (allowlist in app/plugins/auth.ts). It renders
- * the same A–H MemberForm with the section radios hidden (the secretary
- * assigns the section at approve) and posts to /api/join — no session, no
- * auth-store data, nothing read back. On 201 the form is replaced by the
+ * the same MemberForm with the section radios hidden (the secretary assigns
+ * the section at approve) and — since E04 story 4.3 — with the whole H
+ * declaration hidden too (E04-REQ-11: the public page carries no signature or
+ * declaration field); posts to /api/join — no session, no auth-store data,
+ * nothing read back. On 201 the form is replaced by the
  * receipt; v1 promises nothing beyond "a secretary will review it".
  */
 import { ref } from 'vue'
@@ -77,6 +79,7 @@ async function onSubmit(payload: Record<string, unknown>) {
         <MemberForm
           ref="formRef"
           hide-section
+          hide-declaration
           cancel-to="/join"
           submit-label="Submit registration"
           @submit="onSubmit"
