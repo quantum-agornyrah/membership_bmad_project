@@ -14,7 +14,7 @@ import { createMemberInTx } from '../../../utils/registry'
  * with the reviewed answers for the record. Gated (INV-1).
  */
 export default defineEventHandler(async (event) => {
-  await requireAuth(event)
+  const secretary = await requireAuth(event)
 
   const rawId = getRouterParam(event, 'id')
   const id = Number(rawId)
@@ -30,6 +30,10 @@ export default defineEventHandler(async (event) => {
   if (Object.keys(errors).length > 0) {
     throw createError({ statusCode: 400, statusMessage: 'Validation failed', data: { errors }, fatal: true })
   }
+
+  // E04 story 4.3 — a drawn signature replaces the typed declaration: the
+  // server writes the declared_by line itself, from the signed-in secretary.
+  if (v.signature) v.declared_by = `Signed by ${secretary.name}`
 
   const sql = db()
 
@@ -53,10 +57,13 @@ export default defineEventHandler(async (event) => {
     // INV-4: the scan stays linked to the member it produced; form_data keeps
     // the reviewed answers for the record (design note: stored only at confirm).
     // NB: tx.json() hands the driver a real JSON parameter — pre-stringifying
-    // would store a jsonb *string* instead of an object.
+    // would store a jsonb *string* instead of an object. E04 story 4.3: the
+    // signature byte fields are stripped — history JSON never carries a
+    // drawing; the PNG lives only on members.signature.
+    const { signature: _sig, signature_mime: _mime, ...history } = v
     await tx`
       UPDATE digitizations
-      SET member_id = ${member.id}, confirmed_at = now(), form_data = ${tx.json({ ...v })}
+      SET member_id = ${member.id}, confirmed_at = now(), form_data = ${tx.json({ ...history })}
       WHERE id = ${id}
     `
     return member

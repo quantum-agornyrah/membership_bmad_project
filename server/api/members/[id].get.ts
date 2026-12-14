@@ -52,8 +52,13 @@ export default defineEventHandler(async (event) => {
   )
 
   const number = m.number as number
+  // E04 story 4.3 — the record page learns whether a drawing exists via this
+  // boolean; the PNG bytes themselves are served only by the gated
+  // members/{id}/signature route and are stripped from this payload.
+  const { signature, signature_mime: _mime, ...record } = m
   return {
-    ...m,
+    ...record,
+    hasSignature: signature !== null && signature !== undefined,
     deleted: m.deleted_at !== null && m.deleted_at !== undefined,
     displayNumber: formatMembershipNumber(number),
     missingContact: !(m.member_phone as string) && !(m.guardian_phone as string),

@@ -17,7 +17,7 @@ interface ActivityRow {
  * first, so PATCHing one is a 404. Gated (INV-5).
  */
 export default defineEventHandler(async (event) => {
-  await requireAuth(event)
+  const secretary = await requireAuth(event)
 
   const rawId = getRouterParam(event, 'id')
   const id = Number(rawId)
@@ -34,11 +34,18 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'Validation failed', data: { errors }, fatal: true })
   }
 
+  // E04 story 4.3 — a drawn signature replaces the typed declaration: the
+  // server writes the declared_by line itself, from the signed-in secretary.
+  if (v.signature) v.declared_by = `Signed by ${secretary.name}`
+
   const sql = db()
 
   const updated = await sql.begin(async (tx) => {
     // number and created_at are deliberately absent — INV-3 keeps the number
     // for life and the registration date is a fact of the original add.
+    // E04 story 4.3 — the drawn signature is updated ONLY when one arrives
+    // (COALESCE keeps stored bytes when the payload carries none — an edit
+    // without a fresh drawing never clears it).
     const [member] = await tx<{ number: number }[]>`
       UPDATE members SET
         full_name = ${v.full_name}, preferred_name = ${v.preferred_name},
@@ -54,7 +61,9 @@ export default defineEventHandler(async (event) => {
         emergency_phone = ${v.emergency_phone},
         medical_conditions = ${v.medical_conditions}, allergies = ${v.allergies},
         special_talent = ${v.special_talent}, photo_consent = ${v.photo_consent},
-        declared_by = ${v.declared_by}, declaration_date = ${v.declaration_date}
+        declared_by = ${v.declared_by}, declaration_date = ${v.declaration_date},
+        signature = COALESCE(${v.signature}, signature),
+        signature_mime = COALESCE(${v.signature_mime}, signature_mime)
       WHERE id = ${id} AND deleted_at IS NULL
       RETURNING number`
 

@@ -32,6 +32,8 @@ interface MemberDetail {
   photo_consent: string | null
   declared_by: string
   declaration_date: string | null
+  /** E04 story 4.3 — true when a drawn signature is stored (bytes never ride here). */
+  hasSignature: boolean
   created_at: string
   deleted: boolean
   digitizationId: number | null
@@ -226,6 +228,17 @@ const fmtDateTime = (v: string | null | undefined): string =>
             to take part in the activities of the Catholic Youth Organization (CYO). I agree to support the
             rules and regulations of the organization and the guidance of the parish priest and CYO officers.
           </p>
+          <!-- E04 story 4.3 — the finger-drawn signature, framed like the
+               digitize scan card; served only by the gated signature route
+               (INV-5), so it shows for signed-in secretaries only. Legacy
+               records without a drawing keep today's text lines below. -->
+          <div v-if="m.hasSignature" class="sig-card">
+            <img
+              class="sig-preview"
+              :src="`/api/members/${m.id}/signature`"
+              alt="Drawn signature"
+            />
+          </div>
           <dl class="field-pairs">
             <div><dt>Signature</dt><dd>{{ orDash(m.declared_by) }}</dd></div>
             <div><dt>Date</dt><dd>{{ orDash(fmtDate(m.declaration_date)) }}</dd></div>

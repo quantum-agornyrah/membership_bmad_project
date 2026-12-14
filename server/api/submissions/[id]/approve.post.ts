@@ -34,6 +34,11 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'Validation failed', data: { errors }, fatal: true })
   }
 
+  // E04 story 4.3 — the secretary drew on the review screen: the drawing is
+  // the declaration, so the server writes declared_by from the signed-in
+  // secretary (form_data itself is still never rewritten — AD-6).
+  if (v.signature) v.declared_by = `Signed by ${secretary.name}`
+
   const sql = db()
 
   const created = await sql.begin(async (tx) => {

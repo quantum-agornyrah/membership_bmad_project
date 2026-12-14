@@ -15,7 +15,9 @@ export type Tx = postgres.TransactionSql
  * the member with the next number, link the activities, then advance the
  * series. Extracted verbatim from members.post.ts (story "The drive,
  * digitized") so the digitization confirm cannot drift from the add-member
- * path. Must run inside the caller's transaction.
+ * path. Must run inside the caller's transaction. E04 story 4.3: a decoded
+ * signature on `v` (bytes + MIME, or null) rides along in the INSERT — the
+ * numbering, lock and activities logic is unchanged.
  */
 export async function createMemberInTx(
   tx: Tx,
@@ -35,7 +37,8 @@ export async function createMemberInTx(
        baptized, parish_of_baptism, first_holy_communion, confirmation,
        emergency_name, emergency_relationship, emergency_phone,
        medical_conditions, allergies, special_talent,
-       photo_consent, declared_by, declaration_date
+       photo_consent, declared_by, declaration_date,
+       signature, signature_mime
      ) VALUES (
        ${number},
        ${v.full_name}, ${v.preferred_name}, ${v.dob}, ${v.age}, ${v.gender}, ${v.section},
@@ -45,7 +48,8 @@ export async function createMemberInTx(
        ${v.baptized}, ${v.parish_of_baptism}, ${v.first_holy_communion}, ${v.confirmation},
        ${v.emergency_name}, ${v.emergency_relationship}, ${v.emergency_phone},
        ${v.medical_conditions}, ${v.allergies}, ${v.special_talent},
-       ${v.photo_consent}, ${v.declared_by}, ${v.declaration_date}
+       ${v.photo_consent}, ${v.declared_by}, ${v.declaration_date},
+       ${v.signature}, ${v.signature_mime}
      )
      RETURNING id`
 

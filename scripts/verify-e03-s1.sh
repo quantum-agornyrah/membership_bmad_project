@@ -176,7 +176,8 @@ json.dump({
   "activities": ["Quiz", "Other"],
   "other_text": "Pottery",
   "photo_consent": "agree",
-  "declared_by": "Guardian Smoke",
+  # E04 story 4.3 exception: NO declared_by — the public form has no
+  # declaration field, and submitting without one must succeed (E04-REQ-11).
   "declaration_date": "2026-12-11"
 }, open(sys.argv[1], "w"))
 PYEOF
@@ -224,8 +225,11 @@ req GET "$BASE/join"
 check "the public /join page opens with no session" $([ "$CODE" = "200" ] && echo 0 || echo 1)
 
 echo "== E03-REQ-01/02 — the public form renders A–H and never asks for the section =="
-check "public form shows sections A through H" \
-  $(grep -q "A. Member's Information" <<< "$BODY" && grep -q "H. Declaration" <<< "$BODY" && echo 0 || echo 1)
+# E04 story 4.3 exception (the ONLY change to this script): the public form
+# no longer shows ANY declaration/signature field — E04-REQ-11 inverts the old
+# "shows H" rule; a submission without declared_by now succeeds (fixture below).
+check "public form shows A–G but NO declaration/signature field" \
+  $(grep -q "A. Member's Information" <<< "$BODY" && ! grep -q "H. Declaration" <<< "$BODY" && ! grep -q 'f-signature' <<< "$BODY" && echo 0 || echo 1)
 check "public form asks for no section (no radios, no label)" \
   $(grep -q 'Christian Soldiers' <<< "$BODY" && echo 1 || { grep -q 'Section \*' <<< "$BODY" && echo 1 || echo 0; })
 

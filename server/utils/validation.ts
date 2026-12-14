@@ -45,6 +45,14 @@ export interface MemberFormValues {
   // H. Declaration
   declared_by: string
   declaration_date: string | null
+  /**
+   * E04 story 4.3 — finger-drawn signature: the decoded PNG bytes (never the
+   * dataURL string) plus their MIME, for the members.signature bytea column.
+   * Null when the body carried no drawing. Never stored into any form_data
+   * JSON — callers that persist values as JSON must strip these two fields.
+   */
+  signature: Uint8Array | null
+  signature_mime: string | null
 }
 
 export interface MemberFormValidation {
@@ -65,6 +73,60 @@ export interface ValidateMemberFormOptions {
    * Defaults to true: add/edit/confirm/approve keep the full rule.
    */
   requireSection?: boolean
+  /**
+   * E04 story 4.3 — when false, a missing/empty `declared_by` passes (the
+   * public /join form no longer shows any declaration field — E04-REQ-11).
+   * Also relaxed automatically whenever a drawn `signature` arrives: the
+   * server then derives `declared_by` itself from the secretary's name.
+   * Defaults to true.
+   */
+  requireDeclaration?: boolean
+}
+
+/** E04 story 4.3 — decoded signature cap: 300 KB of PNG bytes. */
+const MAX_SIGNATURE_BYTES = 300 * 1024
+/** PNG magic number: 89 50 4E 47 (\x89PNG). */
+const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47]
+
+/**
+ * E04 story 4.3 — decode a `data:image/png;base64,…` signature dataURL into
+ * raw bytes. Returns `bytes: null` when absent/blank; the bytes + MIME on
+ * success; a field error string on any forgery (not a dataURL, not base64,
+ * not a PNG, or over the size cap).
+ */
+function decodeSignature(
+  value: unknown
+): { bytes: Uint8Array | null; mime: string | null } | { error: string } {
+  // Absent or blank means "no drawing"; any other non-string value (42, {},
+  // []) is a forgery — the matrix's "present but not decodable → 400".
+  if (value === undefined || value === null) return { bytes: null, mime: null }
+  if (typeof value !== 'string') return { error: 'Signature must be a base64 PNG data URL.' }
+  const raw = value.trim()
+  if (raw === '') return { bytes: null, mime: null }
+  const m = /^data:([a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+)?;base64,([\s\S]*)$/i.exec(raw)
+  if (!m) return { error: 'Signature must be a base64 PNG data URL.' }
+  const mime = (m[1] ?? 'image/png').toLowerCase()
+  if (mime !== 'image/png') return { error: 'Signature must be a PNG image.' }
+  // Size cap BEFORE decoding: base64 expands bytes by 4/3, so an encoded
+  // string this long cannot possibly decode under the cap — reject without
+  // allocating the decoded buffer (and the exact check below still rules).
+  if (m[2].length > MAX_SIGNATURE_BYTES * 1.34) {
+    return { error: 'Signature image is too large (max 300 KB).' }
+  }
+  let bytes: Uint8Array
+  try {
+    bytes = new Uint8Array(Buffer.from(m[2], 'base64'))
+  } catch {
+    return { error: 'Signature is not valid base64 data.' }
+  }
+  if (bytes.length === 0) return { error: 'Signature is empty.' }
+  if (!PNG_MAGIC.every((b, i) => bytes[i] === b)) {
+    return { error: 'Signature must be a PNG image.' }
+  }
+  if (bytes.length > MAX_SIGNATURE_BYTES) {
+    return { error: 'Signature image is too large (max 300 KB).' }
+  }
+  return { bytes, mime: 'image/png' }
 }
 
 /**
@@ -89,8 +151,24 @@ export function validateMemberForm(
     errors.section = 'Section must be one of the CYO age bands.'
   }
 
+  // E04 story 4.3 — a drawn signature (validated PNG dataURL → bytes) is a
+  // full replacement for the typed declaration: the endpoint derives
+  // `declared_by` from the signed-in secretary once it knows bytes are here.
+  const sig = decodeSignature(body.signature)
+  let signatureBytes: Uint8Array | null = null
+  let signatureMime: string | null = null
+  if ('error' in sig) {
+    errors.signature = sig.error
+  } else {
+    signatureBytes = sig.bytes
+    signatureMime = sig.mime
+  }
+
   const declaredBy = str(body.declared_by)
-  if (!declaredBy) errors.declared_by = 'Declaration signature is required.'
+  const declarationWaived = opts?.requireDeclaration === false || signatureBytes !== null
+  if (!declaredBy && !declarationWaived) {
+    errors.declared_by = 'Declaration signature is required.'
+  }
 
   const dateOrNull = (v: unknown, field: string): string | null => {
     if (v === undefined || v === null || v === '') return null
@@ -185,7 +263,9 @@ export function validateMemberForm(
       special_talent: str(body.special_talent),
       photo_consent: photoConsent,
       declared_by: declaredBy ?? '',
-      declaration_date: declarationDate
+      declaration_date: declarationDate,
+      signature: signatureBytes,
+      signature_mime: signatureMime
     }
   }
 }
