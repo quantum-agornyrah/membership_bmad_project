@@ -28,3 +28,33 @@ hitl = false
 risk = "high"
 refine = true
 notes = ["2.1 landed (commit f9612dc): scans are bytea in Neon with a pre-confirmed row in digitizations (form_data jsonb written only at confirm — 2.2's pre-fill owns draft persistence); confirm runs through createMemberInTx in server/utils/registry.ts; pre-2.2 Winston chat may re-home the scan-storage contract, then extraction pre-fills digitize/[id].vue's MemberForm and E02-REQ-09 correction tracking records changes vs proposals."]
+
+[[entry]]
+id = 3
+type = "story"
+title = "A mistaken upload can go away"
+description = "The waiting-for-review list gains a discard action: a secretary deletes a photo uploaded by mistake and its scan and pending row disappear from the list and the counts. Confirmed digitizations have no discard — their scans stay linked to the member forever (INV-4)."
+verify = "On the deployed site a pending upload row offers discard; after confirming, it is gone from the waiting list, the pending count drops, and its scan is no longer served; a confirmed digitization offers no discard and its scan still opens from the member; an unauthenticated discard is refused."
+covers = ["E02-REQ-11"]
+okrs = ["OKR-1"]
+invariants = ["INV-1", "INV-2", "INV-4", "INV-5"]
+after = [1]
+hitl = false
+risk = "low"
+notes = ["User request 2026-12-14 (epic Notes: Reopened). Deletes only unconfirmed digitizations (confirmed_at IS NULL); member_id-linked rows are refused. No member or scan-linked data is ever touched."]
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "The form reads itself (v2)"
+description = "Google Gemini reads a photographed paper form and proposes the field values; the review form opens pre-filled with what it could read and blank where it could not. The secretary still corrects and confirms every field (INV-2). The whole feature hides behind a config switch that stays OFF until the parish signs off on member photos being read by a cloud AI service; with the switch off the app behaves exactly as today. Confirmed reviews record which fields changed against the proposals so the 30% correction-rate rule is measurable."
+verify = "With the switch on and a Gemini key set: uploading a real form photo opens review pre-filled with readable fields, unproposed fields blank; correcting and confirming creates the numbered member and records which fields changed vs the proposals, with a correction rate readable from the app. With the switch off: review behaves exactly as today and no AI call is made. A Gemini failure never blocks manual entry."
+covers = ["E02-REQ-02", "E02-REQ-09"]
+okrs = ["OKR-1"]
+invariants = ["INV-1", "INV-2", "INV-4", "INV-5"]
+after = [3]
+hitl = true
+risk = "medium"
+notes = ["User decision 2026-12-14 reopens AD-4 (epic Notes: Reopened). Vendor: Google Gemini (OQ-2 settled). Ship behind an off-by-default config switch; parish sign-off (AD-4 gate c) required before turning it on — flip recorded on this ticket with names/date. Build against 2.1 seams: extend GET /api/digitizations/:id with proposals; form_data jsonb holds the draft; corrections diff proposals vs confirmed payload (deferred-work AD-4 summary).", "Human gates on this story: (1) parish sign-off recorded before enabling; (2) live check on real drive forms for prefill quality and the correction rate."]
+refine = true
