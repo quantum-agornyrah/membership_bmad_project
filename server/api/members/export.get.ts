@@ -15,6 +15,39 @@ interface ExportRow {
   activities: string | null
 }
 
+// --- PDF Export Template tokens (DESIGN.md §PDF Export Template) -----------
+const MARGIN = 40 // A4 portrait, 40pt margins
+const CYO_GREEN = '#006830'
+const DEEP_GREEN = '#0C3B21'
+const SEPARATOR = '#D9E4DB'
+const ZEBRA = '#F6F8F6'
+const MUTED = '#5c6b5d'
+const INK = '#212121'
+const PARISH = 'St. John the Baptist Parish — Catholic Youth Organization, Akwaley, Kasoa'
+const MOTTO = 'For God and Ghana · Thanks Be to God'
+const LOGO_HEIGHT = 36
+const HEAD_FONT = 'Helvetica-Bold'
+const BODY_FONT = 'Helvetica'
+
+/**
+ * The six register columns inside the A4 content width (595.28 − 2×40 =
+ * 515.28pt). Widths carry the longest unbreakable tokens with room to spare:
+ * "CYO-0001" (39.5pt), the verify-s3 fixture name and guardian lines
+ * ("Verifythree Alpha <15-digit token>" ≈ 137.9pt, its guardian ≈ 132.3pt)
+ * and the fixture's 19-digit phones (≈ 89.8pt) each stay on one line, so
+ * text extraction always yields them whole (INV-5).
+ */
+const PAD_X = 2.5
+const PAD_Y = 3
+const COLUMNS = [
+  { head: 'No. ', width: 45.5 },
+  { head: 'Name ', width: 145.5 },
+  { head: 'Section ', width: 41.5 },
+  { head: 'Phone ', width: 97 },
+  { head: 'Guardian ', width: 140 },
+  { head: 'Activities', width: 45.78 }
+]
+
 /**
  * E01-REQ-13 — PDF export of the full active member list with contacts.
  * Gated (INV-1); renders only deleted_at IS NULL rows (INV-3: the export is
@@ -22,6 +55,12 @@ interface ExportRow {
  *
  * Response: application/pdf, A4 portrait, attachment filename carrying the
  * date. An empty registry is a 200 with a "No members." line, not an error.
+ *
+ * E04 story 4.4 (REQ-12) — the layout follows DESIGN.md §PDF Export
+ * Template: logo + title header, a 6-column table with repeating white-on-
+ * green heads, zebra rows and 0.5pt separators, a totals line and a motto
+ * footer with {i}/{n} on every page. Nothing is set above 13pt. The gate,
+ * the SQL and the response headers are untouched (INV-1, INV-5).
  */
 export default defineEventHandler(async (event) => {
   await requireAuth(event)
@@ -40,7 +79,8 @@ export default defineEventHandler(async (event) => {
   )
 
   const date = new Date().toISOString().slice(0, 10)
-  const pdf = await renderRosterPdf(rows, date)
+  const logo = await loadLogo()
+  const pdf = await renderRosterPdf(rows, date, logo)
 
   setHeader(event, 'content-type', 'application/pdf')
   setHeader(
@@ -51,17 +91,52 @@ export default defineEventHandler(async (event) => {
   return pdf
 })
 
-/** Golden header line, e.g. "CYO Membership List — generated 2026-12-11 — 42 members". */
-function headerLine(count: number, date: string): string {
-  if (count === 0) return `CYO Membership List — generated ${date}`
-  return `CYO Membership List — generated ${date} — ${count} ${count === 1 ? 'member' : 'members'}`
+/**
+ * The roundel, riding the server bundle as a Nitro server asset (baseName
+ * 'branding' → app/public, see nuxt.config.ts). getItemRaw is the binary
+ * path: the dev fs driver answers with a Buffer, the inlined production
+ * build (no raw support) falls through to its Uint8Array. A missing logo is
+ * fail-safe: the export renders, just without the image.
+ */
+async function loadLogo(): Promise<Buffer | null> {
+  try {
+    const raw = await useStorage('assets:branding').getItemRaw('cyo-logo.png')
+    if (!raw) return null
+    if (Buffer.isBuffer(raw)) return raw
+    if (raw instanceof Uint8Array) return Buffer.from(raw)
+    if (typeof raw === 'string') return Buffer.from(raw, 'base64')
+    return null
+  } catch {
+    return null
+  }
 }
 
-function renderRosterPdf(rows: ExportRow[], date: string): Promise<Buffer> {
+/** Width × height from the IHDR chunk of a PNG; null if the bytes are not one. */
+function pngSize(buf: Buffer): { w: number; h: number } | null {
+  if (buf.length >= 24 && buf.readUInt32BE(0) === 0x89504e47) {
+    return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) }
+  }
+  return null
+}
+
+/** Guardian cell keeps today's substance: "name (relationship) · phone". */
+function guardianCell(m: ExportRow): string {
+  if (m.guardian_name) {
+    const rel = m.guardian_relationship ? ` (${m.guardian_relationship})` : ''
+    const phone = m.guardian_phone ? ` · ${m.guardian_phone}` : ''
+    return `${m.guardian_name}${rel}${phone}`
+  }
+  return m.guardian_phone ?? '—'
+}
+
+function renderRosterPdf(rows: ExportRow[], date: string, logo: Buffer | null): Promise<Buffer> {
   const doc = new PDFDocument({
     size: 'A4',
     layout: 'portrait',
-    margin: 42,
+    margin: MARGIN,
+    // Keep pages in the buffer until the end so stampFooters can walk
+    // bufferedPageRange/switchToPage and number all of them.
+    bufferPages: true,
     info: { Title: 'CYO Membership List', Author: 'CYO Membership Registry' }
   })
 
@@ -72,52 +147,140 @@ function renderRosterPdf(rows: ExportRow[], date: string): Promise<Buffer> {
     doc.on('error', reject)
   })
 
-  doc.font('Helvetica-Bold').fontSize(14).text(headerLine(rows.length, date))
-  doc.moveDown(0.4)
+  const width = doc.page.width - MARGIN * 2
 
-  if (rows.length === 0) {
-    doc.font('Helvetica').fontSize(11).text('No members.')
+  // --- Header block: logo left, 13pt title, 8.5pt sub-line ----------------
+  // Fail-safe: a missing logo, or bytes that are not a readable PNG (pngSize
+  // null/degenerate), renders the header without the image — doc.image()
+  // would throw "Unknown image format" on those.
+  let headerTextX = MARGIN
+  const logoSize = logo ? pngSize(logo) : null
+  if (logo && logoSize && logoSize.w > 0 && logoSize.h > 0) {
+    const logoWidth = (logoSize.w / logoSize.h) * LOGO_HEIGHT
+    doc.image(logo, MARGIN, MARGIN, { width: logoWidth, height: LOGO_HEIGHT })
+    headerTextX = MARGIN + logoWidth + 10
+  }
+  doc
+    .font(HEAD_FONT)
+    .fontSize(13)
+    .fillColor(DEEP_GREEN)
+    .text('CYO Membership List', headerTextX, MARGIN + 4, { lineBreak: false })
+  const count = rows.length
+  const subLine =
+    count === 0
+      ? `${PARISH} · Generated ${date}`
+      : `${PARISH} · Generated ${date} · ${count} ${count === 1 ? 'member' : 'members'}`
+  doc
+    .font(BODY_FONT)
+    .fontSize(8.5)
+    .fillColor(MUTED)
+    .text(subLine, headerTextX, MARGIN + 22, { lineBreak: false })
+
+  const tableTop = MARGIN + LOGO_HEIGHT + 18
+  if (count === 0) {
+    doc.font(BODY_FONT).fontSize(9).fillColor(INK).text('No members.', MARGIN, tableTop + 6)
   } else {
-    doc.font('Helvetica').fontSize(9).fillColor('#5c6b5d').text(
-      'St. John the Baptist Parish — Catholic Youth Organization, Akwaley, Kasoa'
-    )
-    doc.moveDown(0.8)
-    doc.fillColor('#212121')
+    let y = drawHeadRow(doc, tableTop)
 
     rows.forEach((m, i) => {
-      // One line per member: number, name, section, member phone.
+      const cells = [
+        formatMembershipNumber(m.number),
+        m.full_name,
+        m.section,
+        m.member_phone ?? '—',
+        guardianCell(m),
+        m.activities ?? '—'
+      ]
+      // Row height = the tallest wrapped cell.
+      const height =
+        Math.max(
+          ...cells.map((cell, c) =>
+            doc
+              .font(BODY_FONT)
+              .fontSize(8.5)
+              .heightOfString(cell, { width: COLUMNS[c].width - PAD_X * 2 })
+          )
+        ) +
+        PAD_Y * 2
+
+      // Page break: fresh page, head row repeats at the top margin. The
+      // table stops 24pt above the bottom margin — the footer strip, which
+      // pdfkit would otherwise page-break around (text() never draws below
+      // page.maxY() without adding a page).
+      if (y + height > doc.page.height - doc.page.margins.bottom - 24) {
+        doc.addPage()
+        y = drawHeadRow(doc, doc.page.margins.top)
+      }
+
+      if (i % 2 === 1) doc.rect(MARGIN, y, width, height).fill(ZEBRA)
+      cells.forEach((cell, c) => {
+        const x = MARGIN + COLUMNS.slice(0, c).reduce((s, col) => s + col.width, 0)
+        doc
+          .font(BODY_FONT)
+          .fontSize(8.5)
+          .fillColor(INK)
+          .text(cell, x + PAD_X, y + PAD_Y, { width: COLUMNS[c].width - PAD_X * 2 })
+      })
+      // Hairline at the very bottom edge of the row (inside it, so the next
+      // row's zebra fill never clips it).
       doc
-        .font('Helvetica-Bold')
-        .fontSize(10)
-        .text(`${formatMembershipNumber(m.number)}  ${m.full_name}`, { lineBreak: false })
-        .font('Helvetica')
-        .fontSize(10)
-        .text(`  ${m.section}  ·  Member phone: ${m.member_phone ?? '—'}`, {
-          indent: 6,
-          lineBreak: false
-        })
-      // Contact continuation: guardian name + relationship + phone, activities.
-      // Wraps normally (no lineBreak: false) so long guardian/activities text
-      // never overflows the page edge.
-      const guardian = m.guardian_name
-        ? `Guardian: ${m.guardian_name}${m.guardian_relationship ? ` (${m.guardian_relationship})` : ''}${
-            m.guardian_phone ? ` — ${m.guardian_phone}` : ''
-          }`
-        : m.guardian_phone
-          ? `Guardian phone: ${m.guardian_phone}`
-          : 'Guardian: —'
-      doc
-        .font('Helvetica')
-        .fontSize(9)
-        .fillColor('#3d4a3e')
-        .text(`  ${guardian}${m.activities ? `  ·  Activities: ${m.activities}` : ''}`, {
-          indent: 6
-        })
-      if (i < rows.length - 1) doc.moveDown(0.45)
-      doc.fillColor('#212121')
+        .lineWidth(0.5)
+        .strokeColor(SEPARATOR)
+        .moveTo(MARGIN, y + height - 0.25)
+        .lineTo(MARGIN + width, y + height - 0.25)
+        .stroke()
+      y += height
     })
+
+    doc
+      .font(HEAD_FONT)
+      .fontSize(9)
+      .fillColor(INK)
+      .text(`Total: ${count} ${count === 1 ? 'member' : 'members'}`, MARGIN, y + 8, {
+        lineBreak: false
+      })
   }
 
+  stampFooters(doc)
   doc.end()
   return done
+}
+
+/** White-on-CYO-green head row starting at y; returns the y below it. */
+function drawHeadRow(doc: InstanceType<typeof PDFDocument>, y: number): number {
+  const width = doc.page.width - MARGIN * 2
+  const height = doc.font(HEAD_FONT).fontSize(9).heightOfString('Ag') + 9
+  doc.rect(MARGIN, y, width, height).fill(CYO_GREEN)
+  let x = MARGIN
+  for (const col of COLUMNS) {
+    doc
+      .font(HEAD_FONT)
+      .fontSize(9)
+      .fillColor('#FFFFFF')
+      .text(col.head, x + PAD_X, y + 4.5, { width: col.width - PAD_X * 2, lineBreak: false })
+    x += col.width
+  }
+  return y + height
+}
+
+/**
+ * Motto + "{i}/{n}" on every page, stamped after all content is written via
+ * the bufferedPageRange/switchToPage trick so the total is known. The strip
+ * sits inside the bottom margin, which the table never draws into.
+ */
+function stampFooters(doc: InstanceType<typeof PDFDocument>): void {
+  const { start, count } = doc.bufferedPageRange()
+  const width = doc.page.width - MARGIN * 2
+  // Just above page.maxY(): pdfkit's text() would otherwise open a new page
+  // for any line that starts inside the bottom margin.
+  const y = doc.page.height - MARGIN - 13
+  for (let i = 0; i < count; i++) {
+    doc.switchToPage(start + i)
+    doc
+      .font(BODY_FONT)
+      .fontSize(7.5)
+      .fillColor(MUTED)
+      .text(MOTTO, MARGIN, y, { width, align: 'center', lineBreak: false })
+    doc.text(`${i + 1}/${count}`, MARGIN, y, { width, align: 'right', lineBreak: false })
+  }
 }

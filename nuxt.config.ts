@@ -14,6 +14,19 @@ export default defineNuxtConfig({
 
   css: ['~/assets/main.css'],
 
+  // E04 story 4.4 (REQ-12) — the PDF export embeds the roundel, and public/
+  // files are not reliably present on a serverless FS, so the PNG rides along
+  // inside the server bundle via Nitro server assets. The dir is relative to
+  // server/ (Nitro's srcDir), i.e. app/public/ where the logo lives.
+  // Nuxt 3.21 types the nitro block with a fallback shape that omits
+  // `serverAssets`, which Nitro itself fully supports (verified: the export's
+  // logo load works in dev and after `nuxt build`). If the fallback type ever
+  // grows the key, the directive below will flag it — drop it then.
+  nitro: {
+    // @ts-expect-error serverAssets is absent from Nuxt's fallback nitro type
+    serverAssets: [{ baseName: 'branding', dir: '../app/public' }]
+  },
+
   app: {
     head: {
       title: 'CYO Membership',
