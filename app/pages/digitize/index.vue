@@ -8,9 +8,19 @@
 interface DigitizeStats {
   pending: Array<{ id: number; created_at: string }>
   confirmedCount: number
+  correctionsSummary: { proposed: number; changed: number }
 }
 
 const { data: stats, refresh } = await useFetch<DigitizeStats>('/api/digitizations')
+
+// E02-REQ-09 — the AI correction rate over every confirmed digitization the
+// reader touched; the epic's 30% fallback rule is judged on this line.
+const correctionLine = computed(() => {
+  const s = stats.value?.correctionsSummary
+  if (!s || s.proposed <= 0) return ''
+  const pct = Math.round((s.changed / s.proposed) * 100)
+  return `AI suggestions corrected ${s.changed} of ${s.proposed} fields (${pct}%)`
+})
 
 const cameraInput = ref<HTMLInputElement | null>(null)
 const galleryInput = ref<HTMLInputElement | null>(null)
@@ -145,6 +155,9 @@ async function discard(d: DigitizeStats['pending'][number]) {
           <NuxtLink class="btn" to="/">Back to members</NuxtLink>
         </div>
       </div>
+
+      <!-- E02-REQ-09 — the 30% fallback measure, muted under the header. -->
+      <p v-if="correctionLine" class="form-note" style="margin: 0 0 12px">{{ correctionLine }}</p>
 
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>
 

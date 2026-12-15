@@ -1,5 +1,6 @@
 import { db } from '../../utils/db'
 import { requireAuth } from '../../utils/auth'
+import { extractionEnabled } from '../../utils/extraction'
 
 /**
  * Digitization metadata for the review screen: status, the linked member once
@@ -28,6 +29,10 @@ export default defineEventHandler(async (event) => {
 
   return {
     ...d,
-    confirmed: d.confirmed_at !== null && d.confirmed_at !== undefined
+    confirmed: d.confirmed_at !== null && d.confirmed_at !== undefined,
+    // Story 2.4 — the review screen only tries the AI extract when the switch
+    // is on; this rides the metadata it already fetches (spread-through, no
+    // client breaks).
+    extractionEnabled: extractionEnabled()
   }
 })

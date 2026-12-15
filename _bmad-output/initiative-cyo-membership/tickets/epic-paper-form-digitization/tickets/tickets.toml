@@ -58,3 +58,13 @@ hitl = true
 risk = "medium"
 notes = ["User decision 2026-12-14 reopens AD-4 (epic Notes: Reopened). Vendor: Google Gemini (OQ-2 settled). Ship behind an off-by-default config switch; parish sign-off (AD-4 gate c) required before turning it on — flip recorded on this ticket with names/date. Build against 2.1 seams: extend GET /api/digitizations/:id with proposals; form_data jsonb holds the draft; corrections diff proposals vs confirmed payload (deferred-work AD-4 summary).", "Human gates on this story: (1) parish sign-off recorded before enabling; (2) live check on real drive forms for prefill quality and the correction rate."]
 refine = true
+
+[[entry]]
+id = 5
+type = "story"
+title = "The AI reader runs free and private on Cloudflare"
+description = "Owner re-decision 2026-12-14: the live AI read must be FREE, no credit card, and no-training. Spike PASSED the same day on synthetic forms: Cloudflare Workers AI @cf/meta/llama-4-scout-17b-16e-instruct via the OpenAI-compatible endpoint (accounts/ID/ai/v1/chat/completions, image_url data-URL part) read the dummy form with every field correct in 7.4s; free tier 10k neurons/day, no card; Cloudflare commits in writing to no training + no retention on Workers AI content. Build: vendor selection behind the SAME kill switch, caps, extracted_at idempotence and normalization — EXTRACTION_VENDOR=cloudflare|google (default google so story 2.4 semantics and verify-e02-s4 stay untouched); new CF adapter module is the only module that talks to Cloudflare; env CF_ACCOUNT_ID + CF_API_TOKEN (names in .env.example only); llama-3.2-11b-vision needs a broken agreement flow (500) and native /ai/run silently ignores images (hallucination) — both forbidden in code; empty-image payload hallucinates, so mime+bytes presence must be a hard precondition. New scripts/verify-e02-s5.sh; five frozen scripts + s4 stay UNMODIFIED. Live enablement gates unchanged: parish sign-off + live correction-rate check; the Google path stays gated OFF."
+covers = ["E02-REQ-02", "E02-REQ-09"]
+after = [4]
+hitl = true
+risk = "medium"
