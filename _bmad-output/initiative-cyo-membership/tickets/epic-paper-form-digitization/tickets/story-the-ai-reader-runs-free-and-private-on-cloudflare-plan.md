@@ -114,6 +114,15 @@ Built 2026-12-15 at baseline `722f2dc` (vendor dispatch in `extractProposals`, `
 
 **Post-patch full re-verification (2026-12-15, after review findings 1+2):** Server flag-OFF: `verify-e02-s1` 38, `verify-s1` 23, `verify-s2` 43, `verify-s3` 27, `verify-e03-s1` 52, `verify-e02-s4` 17 — 0 failed. Server flag-ON, `GEMINI_API_KEY` empty, vendor unset (google default): s4 21/21 (flag-ON branch). Server flag-ON, `EXTRACTION_VENDOR=cloudflare`, CF creds unset: s5 **43/43** (offline 27 — incl. the new Google ordering pin: no-key must answer 503 before the cap query — plus e2e 16) and **s4 21/21 UNMODIFIED under the cloudflare vendor** (finding #4: the E02-REQ-09 correction machinery is now proven green under BOTH vendors). The live Cloudflare browser proof above was recorded on the pre-patch tree; the patch moved only the Google key check and cannot affect the CF path (CF ordering unchanged: vendor → cap → adapter preconditions), and s5's stubbed success loop re-proves the CF pipeline end-to-end post-patch.
 
+**ENABLEMENT GATES — live status (2026-12-15):**
+- (a) Owner decisions: DONE (Cloudflare free tier, no card, no-training — recorded in the 2.4 plan's Change Log).
+- (b) **Parish sign-off: GIVEN 2026-12-15** — the owner reports the parish priest gave the okay for the AI reader to process members' form photos (process-only: Cloudflare reads and returns text, keeps nothing, trains on nothing; the secretary still reviews every field before saving). Recorded as reported (verbal, relayed by the owner); exact words to be appended if supplied.
+- Deployed-site check (the owner, 2026-12-15): "discard check passed" — on the live Vercel site, discarding a scan took it off the pending list. Real-staff-on-real-site evidence toward Epic 02 acceptance.
+- (c) Live real-handwriting correction-rate check (<30%, OKR-1): **PENDING — next step.** Run on real drive forms (the sign-off now covers sending them); the digitize page's own rate line ("AI suggestions corrected X of Y fields (Z%)") is the measurement; <30% unlocks enablement.
+- (d) Merge + deploy: **DONE** — PR #15 merged to `main` 2026-12-15 (`71f9e55`); the reader stays OFF in production until `EXTRACTION_ENABLED=1` is set there.
+
+**Enablement runbook (only after (c) passes) — set these four in Vercel → Settings → Environment Variables:** `EXTRACTION_ENABLED=1`, `EXTRACTION_VENDOR=cloudflare`, `CF_ACCOUNT_ID`, `CF_API_TOKEN` (values from the owner's `.env`, never committed), then redeploy. Google path stays unused (`EXTRACTION_MODEL`/`GEMINI_API_KEY` not needed).
+
 ## Plan Change Log
 
 - 2026-12-15 (build): none — implemented as planned; offline-test mechanism deviates mechanically as noted in Implementation Notes.

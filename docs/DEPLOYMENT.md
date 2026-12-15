@@ -81,6 +81,14 @@ build and Vercel swaps the preset itself.
 6. **Delete any Vercel cron/job** suggestions — backups deliberately run in
    GitHub Actions, never in Vercel.
 
+**Ongoing deploys:** Vercel redeploys the *app* automatically on every push to
+`main`, but database migrations **never run by themselves**. After any merge
+that adds a file to `server/db/migrations/`, re-run the §1 migration
+procedure against the production database (it is idempotent — already-applied
+files are skipped, no data is touched). Symptom when this is missed: the live
+app loads fine, but any request touching the new columns fails with a 500
+(live bug of 2026-12-15 — `docs/IMPROVEMENTS.md` item 0).
+
 ## 3. Post-deploy smoke checks
 
 Run these against `https://<your-vercel-domain>` before handing over:
@@ -103,7 +111,8 @@ Notes section (they are acceptance evidence, not code).
 ## 4. Backups (GitHub Actions)
 
 `.github/workflows/nightly-backup.yml` runs `pg_dump` every night at 02:30 UTC
-in a `postgres:17-alpine` container and uploads the custom-format dump as a
+in a `postgres:18-alpine` container (client version must match Neon's PG18
+server — a 17 client refuses the dump) and uploads the custom-format dump as a
 GitHub Actions **artifact with 90-day rolling retention** (frozen decision of
 2026-12-11; Google Drive remains a possible later addition).
 
