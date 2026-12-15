@@ -12,6 +12,25 @@ Every item names **what**, **why it matters in plain words**, and the
 
 ## P0 — Privacy and safety (do soon)
 
+### 0. LIVE BUG — production database missing migrations 0004–0006 *(new, 2026-12-15)* — S (10–15 min, operational)
+**What:** the live Neon database was last migrated when only 0001–0003 existed; the
+E04-era migrations (`0004_member_signature`, `0005_extraction`,
+`0006_extraction_marker`) were never run against production, even though the
+deployed code expects the columns.
+**Why:** editing any pre-signature member on the **live site fails on save**
+(the PATCH writes the `signature` column, which doesn't exist there — the page
+*loads* fine because the read is `SELECT *`); localhost is unaffected because
+its local Postgres is fully migrated. Also latent: enabling the AI reader in
+production would hit the same wall on `0005`/`0006`.
+**Fix:** run `scripts/migrate.mjs` against the production Neon DIRECT url via
+the scratch-directory procedure in `docs/DEPLOYMENT.md` §1 (idempotent —
+already-applied files are skipped, no data touched). Reported by the owner
+2026-12-15 ("live edit shows the new signature feature and errors on save;
+localhost is fine") — diagnosis confirmed against the code the same day.
+**Root cause (process):** Vercel auto-deploys code on merge, but migrations
+are manual; the deploy runbook now carries an explicit "re-run migrations
+after every merge that adds one" step (added 2026-12-15).
+
 ### 1. Exclude scans from the nightly backup *(tracked: AI-E2-5)* — S
 **What:** add `--exclude-table-data=public.digitizations` to
 `.github/workflows/nightly-backup.yml`.
@@ -158,11 +177,14 @@ guardian phone number "changed somehow", you'd like to know by whom and when.
 
 ### Suggested order if you want them done
 
-1. **Tomorrow's session first** (it unblocks the most): batch correction
+1. **Item 0 (the live edit bug)** — run the three missing migrations against
+   production tonight; it unblocks live editing *and* tomorrow's production
+   enablement of the AI reader.
+2. **Tomorrow's session next** (it unblocks the most): batch correction
    rate → enablement decision; E04 walkthrough + timings.
-2. **Item 1** (backup exclusion) — a one-line change to the workflow; the
+3. **Item 1** (backup exclusion) — a one-line change to the workflow; the
    privacy promise becomes real.
-3. **Items 3, 4, 9** — the three latent/security fixes, each small.
-4. **Item 11** (duplicate warning) — the one live use-case that hurt this
+4. **Items 3, 4, 9** — the three latent/security fixes, each small.
+5. **Item 11** (duplicate warning) — the one live use-case that hurt this
    week.
-5. The rest as appetite allows; nothing in P4 is urgent.
+6. The rest as appetite allows; nothing in P4 is urgent.
