@@ -41,7 +41,12 @@ jobs:
             exit 1
           fi
           # Custom format: compressed, and pg_restore-friendly (see runbook).
+          # ADR-0003 amendment (2026-12-11, E02 retro V1 — user decision):
+          # digitizations.scan carries minors' form photographs, so the dump
+          # excludes the table's DATA (its schema still restores) — photos stay
+          # inside Neon, and the 90-day artifact holds only the text registry.
           pg_dump "$NEON_DATABASE_URL" --no-owner --format=custom \
+            --exclude-table-data=public.digitizations \
             --file="cyo-membership-backup.dump"
           ls -l cyo-membership-backup.dump
 

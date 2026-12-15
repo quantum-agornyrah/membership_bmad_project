@@ -141,8 +141,9 @@ adversarial review of the actual diff found, among other things:
   artifacts (90-day retention) — while the architecture claimed scans would
   never leave Neon. Decided the same day (ADR-0003 amendment, owner's call):
   backups **exclude the scans**; photos stay in Neon; in a disaster, members
-  can be relinked to rescans. *The workflow line itself was still open as of
-  2026-12-15 — it is item 1 on `docs/IMPROVEMENTS.md`.*
+  can be relinked to rescans. The workflow line itself shipped a few days
+  later (2026-12-15 — `docs/IMPROVEMENTS.md` item 1, verified by diffing two
+  dumps).
 - A 4 MB wire-size risk on the production database connection (measured later
   with real uploads).
 - Several smaller hardening items, all logged as action items (AI-E2-1…13).
@@ -233,7 +234,7 @@ PR #15 on 2026-12-15**.
 | **Online** | Public registration form; pending list; approve (assigns number, creates member) / reject (kept, re-approvable) |
 | **Export** | Full member list as a register-style PDF (parish header, roundel, ruled columns) |
 | **Identity** | The parish roundel everywhere: header, favicon, PDFs; the approved green design system |
-| **Ops** | Hosted on Vercel + Neon (free tiers); nightly pg_dump backups (the decided scan-exclusion is still awaiting its one-line workflow change — improvements item 1); deploy runbook in `docs/DEPLOYMENT.md` |
+| **Ops** | Hosted on Vercel + Neon (free tiers); nightly pg_dump backups (scans excluded by design — ADR-0003 amendment, shipped 2026-12-15); deploy runbook in `docs/DEPLOYMENT.md` |
 
 ## 5. The tests — what "verified" means in this project
 

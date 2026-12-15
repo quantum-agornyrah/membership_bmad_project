@@ -40,6 +40,12 @@ still ships **children's form photographs** into GitHub artifacts, 90-day
 retention, unencrypted. Until this line is added, the app's privacy promise
 ("photos never leave Neon") is not true. This is the single most important
 open item in the project.
+**DONE 2026-12-15** — flag shipped in the workflow; DEPLOYMENT.md §3/§4/§5
+updated (including the restore consequence and the stale PG-17 client note);
+verified on the local database by diffing two custom dumps — with the flag the
+dump's table-of-contents drops exactly the `digitizations` TABLE DATA entry
+and keeps every other table's data plus the full schema. E02 retro AI-E2-5
+closed with the same evidence.
 
 ### 2. Guard the test suites against the production database *(tracked: AI-E2-3)* — S
 **What:** make each `scripts/verify-*.sh` check its `DATABASE_URL` and refuse
@@ -177,14 +183,12 @@ guardian phone number "changed somehow", you'd like to know by whom and when.
 
 ### Suggested order if you want them done
 
-1. **Item 0 (the live edit bug)** — run the three missing migrations against
-   production tonight; it unblocks live editing *and* tomorrow's production
-   enablement of the AI reader.
-2. **Tomorrow's session next** (it unblocks the most): batch correction
+Status 2026-12-15: **item 0 DONE** (owner ran the three migrations against
+production) · **item 1 DONE** (flag shipped + verified + docs synced).
+
+1. **Tomorrow's session next** (it unblocks the most): batch correction
    rate → enablement decision; E04 walkthrough + timings.
-3. **Item 1** (backup exclusion) — a one-line change to the workflow; the
-   privacy promise becomes real.
-4. **Items 3, 4, 9** — the three latent/security fixes, each small.
-5. **Item 11** (duplicate warning) — the one live use-case that hurt this
+2. **Items 3, 4, 9** — the three latent/security fixes, each small.
+3. **Item 11** (duplicate warning) — the one live use-case that hurt this
    week.
-6. The rest as appetite allows; nothing in P4 is urgent.
+4. The rest as appetite allows; nothing in P4 is urgent.
