@@ -1,17 +1,27 @@
 import { createError } from 'h3'
 import { db } from './db'
 import { ACTIVITIES, SECTIONS } from './numbers'
+import { extractViaCloudflare } from './extraction-cloudflare'
 import type { Tx } from './registry'
 
 /**
- * Story 2.4 — the ONLY module that talks to Google (arch "AI and probabilistic
- * boundaries": adapter-only vendor talk, proposals-only output). Env reads are
- * direct `process.env` lookups, matching db.ts / auth.ts (no runtimeConfig).
+ * Story 2.4/2.5 — the shared AI-reader adapter: vendor selection plus the
+ * Google request (this module is the ONLY one that talks to Google); the
+ * Cloudflare request lives in extraction-cloudflare.ts (the ONLY module that
+ * talks to Cloudflare). One vendor per deployment, chosen by env. Arch
+ * "AI and probabilistic boundaries": adapter-only vendor talk, proposals-only
+ * output. Env reads are direct `process.env` lookups, matching db.ts / auth.ts
+ * (no runtimeConfig).
  *
  * Hard boundaries enforced here:
- *  - kill switch: nothing in this module can reach the network unless
- *    EXTRACTION_ENABLED is ON (and even then a GEMINI_API_KEY must exist);
- *  - ≤ 4 MB per scan (re-checked), ~25 s request timeout, 50 calls per UTC day;
+ *  - kill switch: nothing in either module can reach the network unless
+ *    EXTRACTION_ENABLED is ON (and even then the selected vendor must be
+ *    configured: a GEMINI_API_KEY or the CF_* pair);
+ *  - ≤ 4 MB per scan (re-checked), ~25 s request timeout, 50 calls per UTC
+ *    day — the cap is vendor-neutral, counted by extracted_at in the shared
+ *    preflight so BOTH vendors are bound by it exactly once;
+ *  - an unknown EXTRACTION_VENDOR value is a 503 config error — never a
+ *    silent fallback to another vendor;
  *  - proposals are NORMALIZED against the same field rules humans must pass
  *    (validation.ts, minus declared_by/declaration_date/age/signature — the
  *    declaration is always the secretary's own) and every invalid value is
@@ -25,7 +35,8 @@ export interface Proposals {
 }
 
 const MAX_SCAN_BYTES = 4 * 1024 * 1024
-const REQUEST_TIMEOUT_MS = 25_000
+/** ~25 s hard cap on ANY vendor request; shared with the Cloudflare module. */
+export const REQUEST_TIMEOUT_MS = 25_000
 const DAILY_CALL_CAP = 50
 const GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models'
 const DEFAULT_MODEL = 'gemini-flash-latest'
@@ -35,6 +46,21 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 export function extractionEnabled(): boolean {
   const v = (process.env.EXTRACTION_ENABLED ?? '').trim().toLowerCase()
   return v === '1' || v === 'true' || v === 'yes' || v === 'on'
+}
+
+export type ExtractionVendor = 'google' | 'cloudflare'
+
+/** The vendor for THIS deployment (owner decision 2026-12-14/15: one vendor
+ * per deployment, selected by env; Cloudflare is the live choice, Google the
+ * gated-off alternative and the story-2.4 default). Unset/'' /google →
+ * 'google'; 'cloudflare' → 'cloudflare' (case/space tolerant); ANY other
+ * value → 503 config error — an ambiguous setup must never silently send
+ * a child's photo to a vendor the operator did not pick. */
+export function extractionVendor(): ExtractionVendor {
+  const v = (process.env.EXTRACTION_VENDOR ?? '').trim().toLowerCase()
+  if (v === '' || v === 'google') return 'google'
+  if (v === 'cloudflare') return 'cloudflare'
+  throw createError({ statusCode: 503, statusMessage: 'The AI reader is not set up correctly on this server', fatal: true })
 }
 
 /** Every field the review form may be pre-filled with. The declaration block
@@ -70,7 +96,10 @@ const STRING_KEYS = [
 ] as const
 const ARRAY_KEYS = ['activities'] as const
 
-function buildPrompt(): string {
+/** The exact transcription contract, SHARED by every vendor (Cloudflare
+ * reuses it verbatim — it already demands the exact SECTIONS/ACTIVITIES
+ * strings and the anti-injection/anti-guess rules). */
+export function buildPrompt(): string {
   return [
     'You are transcribing one photographed, handwritten CYO (Catholic Youth Organization) membership form.',
     'Return one JSON object with EXACTLY these keys:',
@@ -195,27 +224,14 @@ function vendorFailure(message: string): never {
 }
 
 /**
- * One vendor call → normalized proposals. Errors are mapped for the review
- * screen: missing key → 503 config, over-cap → 429, timeout/5xx/bad JSON → 502.
- * The caller (extract route) persists the result only on success.
+ * The Google request + parse, verbatim from story 2.4. The size re-check,
+ * vendor resolve, key check and daily cap all run in the shared preflight in
+ * extractProposals below, in the story-2.4 order (size → key → cap) so a
+ * key-less Google deployment keeps answering 503 even on an over-cap day
+ * (verify-e02-s4's read-failure checks accept only 502/503).
  */
-export async function extractProposals(
-  scan: Uint8Array,
-  mime: string,
-  tx?: Tx
-): Promise<Proposals> {
-  if (scan.byteLength > MAX_SCAN_BYTES) {
-    throw createError({ statusCode: 413, statusMessage: 'The scan is too large to read', fatal: true })
-  }
+async function extractViaGoogle(scan: Uint8Array, mime: string): Promise<Proposals> {
   const apiKey = (process.env.GEMINI_API_KEY ?? '').trim()
-  if (!apiKey) {
-    throw createError({ statusCode: 503, statusMessage: 'The AI reader is not set up on this server', fatal: true })
-  }
-  const today = await extractionsToday(tx)
-  if (today >= DAILY_CALL_CAP) {
-    throw createError({ statusCode: 429, statusMessage: "Today's AI reading limit is reached", fatal: true })
-  }
-
   const model = (process.env.EXTRACTION_MODEL ?? '').trim() || DEFAULT_MODEL
   let res: Response
   try {
@@ -271,4 +287,36 @@ export async function extractProposals(
     vendorFailure('The AI reader sent an unreadable reply')
   }
   return normalizeProposals(parsed)
+}
+
+/**
+ * One vendor call → normalized proposals. The shared preflight (size
+ * re-check → vendor resolve → daily cap) runs here so every cap binds BOTH
+ * vendors, then dispatch hands the scan to exactly ONE vendor module. Error
+ * mapping for the review screen: unknown vendor or missing credentials →
+ * 503 config, over-cap → 429, timeout/5xx/bad JSON → 502. The caller
+ * (extract route) persists the result only on success.
+ */
+export async function extractProposals(
+  scan: Uint8Array,
+  mime: string,
+  tx?: Tx
+): Promise<Proposals> {
+  if (scan.byteLength > MAX_SCAN_BYTES) {
+    throw createError({ statusCode: 413, statusMessage: 'The scan is too large to read', fatal: true })
+  }
+  const vendor = extractionVendor()
+  if (vendor === 'google') {
+    // Story 2.4 ordering, byte-identical: size → key → cap. The key check
+    // must win over the daily cap — a key-less Google deployment answers the
+    // 503 config error even on an over-cap day (verify-e02-s4 depends on it).
+    if (!(process.env.GEMINI_API_KEY ?? '').trim()) {
+      throw createError({ statusCode: 503, statusMessage: 'The AI reader is not set up on this server', fatal: true })
+    }
+  }
+  const today = await extractionsToday(tx)
+  if (today >= DAILY_CALL_CAP) {
+    throw createError({ statusCode: 429, statusMessage: "Today's AI reading limit is reached", fatal: true })
+  }
+  return vendor === 'cloudflare' ? extractViaCloudflare(scan, mime) : extractViaGoogle(scan, mime)
 }
