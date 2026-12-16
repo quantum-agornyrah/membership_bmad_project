@@ -20,15 +20,19 @@ interface NavItem {
   has: (path: string) => boolean
   /** Show the gold pending-count chip on this item. */
   badge?: boolean
+  /** Show a gold dot when birthday wishes are due today. */
+  dot?: boolean
 }
 
 const NAV: NavItem[] = [
   { label: 'Members', to: '/', has: (p) => p === '/' || p.startsWith('/members') },
   { label: 'Digitize', to: '/digitize', has: (p) => p.startsWith('/digitize') },
-  { label: 'Submissions', to: '/submissions', has: (p) => p.startsWith('/submissions'), badge: true }
+  { label: 'Submissions', to: '/submissions', has: (p) => p.startsWith('/submissions'), badge: true },
+  { label: 'Birthdays', to: '/birthdays', has: (p) => p.startsWith('/birthdays'), dot: true }
 ]
 
 const { pendingCount, refresh } = usePendingCount({ enabled: !props.brandOnly })
+const birthdaysToday = useBirthdaysToday({ enabled: !props.brandOnly })
 
 if (!props.brandOnly) {
   // The component remounts per page, but the keyed useFetch cache is
@@ -68,6 +72,13 @@ async function signOut() {
             aria-live="polite"
             title="Registrations waiting for review"
             >{{ pendingCount }}</span
+          ><span
+            v-if="item.dot && birthdaysToday > 0"
+            class="bd-dot"
+            aria-live="polite"
+            :title="`${birthdaysToday} birthday wishes due today`"
+            aria-label="Birthday wishes due today"
+          ></span
           ></NuxtLink
         >
       </nav>
