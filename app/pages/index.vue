@@ -174,13 +174,46 @@ async function downloadExport() {
           <!-- E04-REQ-08 — filtered total beside the title, announced politely. -->
           <p v-if="total !== null" class="list-count" aria-live="polite">{{ countLabel }}</p>
         </div>
-        <NuxtLink class="btn btn-primary" to="/members/new">New member</NuxtLink>
+        <NuxtLink class="btn btn-primary" to="/members/new">
+          <!-- mock btn-new-member: person + plus glyph -->
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="9" cy="7.5" r="3.5" />
+            <path d="M2.5 20c.8-3.4 3.4-5.5 6.5-5.5s5.7 2.1 6.5 5.5" />
+            <path d="M18.5 8v6M21.5 11h-6" />
+          </svg>
+          New member
+        </NuxtLink>
       </div>
 
-      <!-- E01-REQ-06 / E01-REQ-07 — search + filters toolbar -->
+      <!-- E01-REQ-06 / E01-REQ-07 — search + filters toolbar (Stitch refresh:
+           search box + pill-chip selects; ids f-q/f-section/f-activity/f-status
+           unchanged, search still applies on Enter or its Search button). -->
       <form class="toolbar card" role="search" @submit.prevent="applyQuery">
-        <div class="field">
-          <label for="f-q">Search</label>
+        <div class="search-wrap">
+          <label class="sr-only" for="f-q">Search members</label>
+          <svg
+            class="search-icon"
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.8-3.8" />
+          </svg>
           <input
             id="f-q"
             v-model="qInput"
@@ -189,26 +222,70 @@ async function downloadExport() {
             @keyup.enter="applyQuery"
           />
         </div>
-        <div class="field">
-          <label for="f-section">Section</label>
-          <select id="f-section" v-model="filters.section">
-            <option value="">All sections</option>
-            <option v-for="s in SECTIONS" :key="s" :value="s">{{ s }}</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="f-activity">Activity</label>
-          <select id="f-activity" v-model="filters.activity">
-            <option value="">All activities</option>
-            <option v-for="a in ACTIVITIES" :key="a" :value="a">{{ a }}</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="f-status">Status</label>
-          <select id="f-status" v-model="filters.status">
-            <option value="active">Active</option>
-            <option value="deleted">Deleted</option>
-          </select>
+        <div class="filter-chips">
+          <span class="chip-select" :class="{ on: filters.section !== '' }">
+            <label class="sr-only" for="f-section">Filter by section</label>
+            <select id="f-section" v-model="filters.section">
+              <option value="">Section: All</option>
+              <option v-for="s in SECTIONS" :key="s" :value="s">{{ s }}</option>
+            </select>
+            <svg
+              class="chip-caret"
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </span>
+          <span class="chip-select" :class="{ on: filters.activity !== '' }">
+            <label class="sr-only" for="f-activity">Filter by activity</label>
+            <select id="f-activity" v-model="filters.activity">
+              <option value="">Activity: All</option>
+              <option v-for="a in ACTIVITIES" :key="a" :value="a">{{ a }}</option>
+            </select>
+            <svg
+              class="chip-caret"
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </span>
+          <span class="chip-select" :class="{ on: filters.status !== 'active' }">
+            <label class="sr-only" for="f-status">Filter by status</label>
+            <select id="f-status" v-model="filters.status">
+              <option value="active">Status: Active</option>
+              <option value="deleted">Status: Deleted</option>
+            </select>
+            <svg
+              class="chip-caret"
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </span>
         </div>
         <div class="toolbar-actions">
           <button class="btn btn-primary" type="submit">Search</button>
@@ -240,10 +317,11 @@ async function downloadExport() {
         <table class="roster">
           <thead>
             <tr>
-              <th scope="col" class="col-num">Number</th>
+              <th scope="col" class="col-num">No.</th>
               <th scope="col">Name</th>
-              <th scope="col">Contact</th>
               <th scope="col" class="col-section">Section</th>
+              <th scope="col">Contact</th>
+              <th scope="col" class="col-status">Status</th>
               <th class="col-chev"></th>
             </tr>
           </thead>
@@ -251,8 +329,9 @@ async function downloadExport() {
             <tr v-for="i in 6" :key="i" class="roster-row">
               <td class="roster-num"><span class="skel" style="width: 78px"></span></td>
               <td class="roster-name"><span class="skel" style="width: 62%"></span></td>
-              <td class="roster-contact"><span class="skel" style="width: 88px"></span></td>
               <td class="roster-section"><span class="skel" style="width: 110px"></span></td>
+              <td class="roster-contact"><span class="skel" style="width: 88px"></span></td>
+              <td class="roster-status"><span class="skel" style="width: 54px"></span></td>
               <td class="roster-chev"></td>
             </tr>
           </tbody>
@@ -284,10 +363,11 @@ async function downloadExport() {
         <table class="roster">
           <thead>
             <tr>
-              <th scope="col" class="col-num">Number</th>
+              <th scope="col" class="col-num">No.</th>
               <th scope="col">Name</th>
-              <th scope="col">Contact</th>
               <th scope="col" class="col-section">Section</th>
+              <th scope="col">Contact</th>
+              <th scope="col" class="col-status">Status</th>
               <th class="col-chev"></th>
             </tr>
           </thead>
@@ -297,13 +377,17 @@ async function downloadExport() {
               <td class="roster-name">
                 <NuxtLink :to="`/members/${m.id}`" class="row-link">{{ m.name }}</NuxtLink>
               </td>
+              <td class="roster-section"><span class="badge badge-section">{{ m.section }}</span></td>
               <td class="roster-contact" :title="m.contact ?? undefined">
                 {{ m.contact ?? '—' }}
                 <span v-if="m.missingContact" class="flag contact-flag">No usable contact</span>
               </td>
-              <td class="roster-section">
-                <span class="badge badge-section">{{ m.section }}</span>
-                <span v-if="m.deleted" class="badge badge-deleted">Deleted</span>
+              <!-- The mock's Pending/Confirmed is really the model's state:
+                   a member is Active, or Deleted. -->
+              <td class="roster-status">
+                <span class="badge" :class="m.deleted ? 'badge-deleted' : 'badge-active'">
+                  {{ m.deleted ? 'Deleted' : 'Active' }}
+                </span>
               </td>
               <td class="roster-chev" aria-hidden="true">›</td>
             </tr>
