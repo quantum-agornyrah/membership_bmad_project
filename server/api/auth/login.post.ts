@@ -7,8 +7,10 @@ interface LoginBody {
 }
 
 /**
- * E01-REQ-11 / E01-REQ-16 — sign in with a secretary's name and password.
- * One generic error for both unknown user and wrong password (no user enumeration).
+ * E01-REQ-11 / E01-REQ-16 — sign in with the secretary's email (the sign-in
+ * card's label, since the 2026 design refresh) or their name — both stay
+ * valid sign-ins; the password is the same either way. One generic error for
+ * an unknown account and for a wrong password (no user enumeration).
  */
 export default defineEventHandler(async (event) => {
   const body = ((await readBody<LoginBody>(event).catch(() => null)) ?? {}) as LoginBody
@@ -16,19 +18,19 @@ export default defineEventHandler(async (event) => {
   const password = typeof body.password === 'string' ? body.password : ''
 
   const refuse = () =>
-    createError({ statusCode: 401, statusMessage: 'Invalid name or password', fatal: true })
+    createError({ statusCode: 401, statusMessage: 'Invalid email or password', fatal: true })
 
   if (!name || !password) {
     throw refuse()
   }
 
-  // Same-length dummy hash: verifying against it for unknown names keeps
-  // response timing from revealing whether the name exists.
+  // Same-length dummy hash: verifying against it for unknown accounts keeps
+  // response timing from revealing whether the account exists.
   const DUMMY_HASH = `${'0'.repeat(32)}:${'0'.repeat(128)}`
 
   const sql = db()
   const rows = await sql.unsafe<{ id: number; name: string; password_hash: string }[]>(
-    'SELECT id, name, password_hash FROM secretaries WHERE name = $1',
+    'SELECT id, name, password_hash FROM secretaries WHERE name = $1 OR (email IS NOT NULL AND lower(email) = lower($1))',
     [name]
   )
 

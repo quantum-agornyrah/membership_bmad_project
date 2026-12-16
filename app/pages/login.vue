@@ -4,7 +4,8 @@
  * card over a quiet watermarked page (the roundel at 12%, decorative), the
  * roundel on a 64px white chip, a password eye that keeps the caret, the
  * parish line, the error above the button, and the motto as a card caption.
- * No green header bar; the sign-in behavior itself is untouched.
+ * No green header bar. Sign-in (Dec 2026 refresh): the card asks for an
+ * Email address; the route accepts the secretary's email or their name.
  */
 import { nextTick, ref } from 'vue'
 
@@ -59,7 +60,7 @@ async function submit() {
   if (res.ok) {
     await navigateTo('/')
   } else {
-    error.value = res.error ?? 'Invalid name or password.'
+    error.value = res.error ?? 'Invalid email or password.'
   }
 }
 </script>
@@ -79,12 +80,12 @@ async function submit() {
 
         <form @submit.prevent="submit">
           <div class="field">
-            <label for="login-name">Name</label>
+            <label for="login-name">Email address</label>
             <input
               id="login-name"
               v-model="name"
               type="text"
-              placeholder="e.g. Beatrice Osei"
+              placeholder="secretary@sttheresacyo.org"
               autocomplete="username"
               autofocus
               required
