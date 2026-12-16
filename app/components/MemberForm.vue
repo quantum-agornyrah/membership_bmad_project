@@ -200,6 +200,54 @@ function onDeclInput(ev: Event) {
   })
 }
 
+/* Calendar icon (owner ask, Dec 2026): a button inside each date field opens
+   the browser's NATIVE month picker through a hidden <input type="date">.
+   The picked date flows back into the dd/mm/yyyy text (and the age
+   auto-fill) exactly as typed input does. showPicker() is guarded: browsers
+   without it simply render no button, so typing stays the fallback. */
+const supportsPicker = ref(false)
+const dobPicker = ref<HTMLInputElement | null>(null)
+const declPicker = ref<HTMLInputElement | null>(null)
+
+onMounted(() => {
+  try {
+    const probe = document.createElement('input')
+    probe.type = 'date'
+    supportsPicker.value = typeof probe.showPicker === 'function'
+  } catch {
+    supportsPicker.value = false
+  }
+})
+
+// Opens the picker on the already-filled date, so it shows the right month.
+function openPicker(el: HTMLInputElement | null, iso: string): void {
+  if (!el) return
+  try {
+    if (iso) el.value = iso
+    el.showPicker()
+  } catch {
+    /* needs a user gesture or was blocked — the text field still works */
+  }
+}
+
+const todayIso = new Date().toISOString().slice(0, 10)
+
+function onDobPick(ev: Event) {
+  const iso = (ev.target as HTMLInputElement).value
+  dobText.value = isoToDmy(iso)
+  form.dob = iso
+  if (iso) {
+    const a = ageFromIso(iso)
+    if (a !== null) form.age = String(a)
+  }
+}
+
+function onDeclPick(ev: Event) {
+  const iso = (ev.target as HTMLInputElement).value
+  declText.value = isoToDmy(iso)
+  form.declaration_date = iso
+}
+
 const errors = reactive<Record<string, string>>({})
 const busy = ref(false)
 
@@ -366,15 +414,49 @@ defineExpose({
         </div>
         <div class="field">
           <label for="f-dob">Date of birth</label>
-          <input
-            id="f-dob"
-            type="text"
-            inputmode="numeric"
-            autocomplete="off"
-            placeholder="dd/mm/yyyy"
-            :value="dobText"
-            @input="onDobInput"
-          />
+          <div class="date-field">
+            <input
+              id="f-dob"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="dd/mm/yyyy"
+              :value="dobText"
+              @input="onDobInput"
+            />
+            <template v-if="supportsPicker">
+              <input
+                ref="dobPicker"
+                type="date"
+                class="picker-src"
+                tabindex="-1"
+                aria-hidden="true"
+                min="1900-01-01"
+                :max="todayIso"
+                @change="onDobPick"
+              />
+              <button
+                class="date-cal-btn"
+                type="button"
+                aria-label="Choose date of birth from a calendar"
+                @click="openPicker(dobPicker, dmyToIso(dobText) ?? '')"
+              >
+                <!-- lucide calendar -->
+                <svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="4.5" width="18" height="17" rx="2.5" />
+                  <path d="M8 2.5v4M16 2.5v4M3 9.5h18" />
+                </svg>
+              </button>
+            </template>
+          </div>
           <span v-if="errors.dob" class="hint field-error">{{ errors.dob }}</span>
           <span v-else class="hint">dd/mm/yyyy, e.g. 14/05/2012 — Age fills in automatically.</span>
         </div>
@@ -589,15 +671,48 @@ defineExpose({
         </div>
         <div class="field">
           <label for="f-decl-date">Date</label>
-          <input
-            id="f-decl-date"
-            type="text"
-            inputmode="numeric"
-            autocomplete="off"
-            placeholder="dd/mm/yyyy"
-            :value="declText"
-            @input="onDeclInput"
-          />
+          <div class="date-field">
+            <input
+              id="f-decl-date"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="dd/mm/yyyy"
+              :value="declText"
+              @input="onDeclInput"
+            />
+            <template v-if="supportsPicker">
+              <input
+                ref="declPicker"
+                type="date"
+                class="picker-src"
+                tabindex="-1"
+                aria-hidden="true"
+                :max="todayIso"
+                @change="onDeclPick"
+              />
+              <button
+                class="date-cal-btn"
+                type="button"
+                aria-label="Choose declaration date from a calendar"
+                @click="openPicker(declPicker, dmyToIso(declText) ?? '')"
+              >
+                <!-- lucide calendar -->
+                <svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="4.5" width="18" height="17" rx="2.5" />
+                  <path d="M8 2.5v4M16 2.5v4M3 9.5h18" />
+                </svg>
+              </button>
+            </template>
+          </div>
           <span v-if="errors.declaration_date" class="hint field-error">
             {{ errors.declaration_date }}
           </span>

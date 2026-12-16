@@ -413,6 +413,54 @@ a {
   border-color: var(--ring);
 }
 
+/* Date field with the calendar icon (owner ask, Dec 2026): the icon opens
+   the browser's native month picker through the hidden input[type=date];
+   typing stays dd/mm/yyyy. */
+.date-field {
+  position: relative;
+}
+
+.date-field > input[type='text'] {
+  padding-right: 40px;
+}
+
+.date-cal-btn {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.date-cal-btn:hover {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+/* Picker source: kept rendered (showPicker needs a laid-out element) but
+   invisible. Three classes outspecify the shared .field input rules. */
+.field .date-field .picker-src {
+  position: absolute;
+  right: 4px;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .radio-row {
   display: flex;
   flex-wrap: wrap;
