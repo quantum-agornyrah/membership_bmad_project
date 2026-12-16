@@ -1051,12 +1051,13 @@ dl.field-pairs dd {
   margin-bottom: 14px;
 }
 
-/* Search input with the magnifier inside its left edge (mock input-field-search). */
+/* Search input with the magnifier inside its left edge (mock input-field-search).
+   Shrinks early so the chips and the action buttons stay on the SAME line. */
 .search-wrap {
   position: relative;
-  flex: 1 1 300px;
-  min-width: 0;
-  max-width: 460px;
+  flex: 1 1 200px;
+  min-width: 170px;
+  max-width: 400px;
 }
 
 .search-icon {
@@ -1127,8 +1128,10 @@ dl.field-pairs dd {
   font-weight: 700;
   color: var(--foreground);
   cursor: pointer;
-  max-width: 22ch;
+  max-width: 15ch;
+  overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 0;
 }
 
@@ -1156,6 +1159,7 @@ dl.field-pairs dd {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  flex: none;
   margin-left: auto;
 }
 

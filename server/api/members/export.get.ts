@@ -30,23 +30,28 @@ const HEAD_FONT = 'Helvetica-Bold'
 const BODY_FONT = 'Helvetica'
 
 /**
- * The six register columns inside the A4 content width (595.28 − 2×40 =
- * 515.28pt). Widths carry the longest unbreakable tokens with room to spare:
- * "CYO-0001" (39.5pt), the verify-s3 fixture name and guardian lines
- * ("Verifythree Alpha <15-digit token>" ≈ 137.9pt, its guardian ≈ 132.3pt)
- * and the fixture's 19-digit phones (≈ 89.8pt) each stay on one line, so
- * text extraction always yields them whole (INV-5).
+ * The five register columns inside the A4 content width (595.28 − 2×40 =
+ * 515.28pt). The Section column is gone (Dec 2026): members are grouped
+ * under the three age-section headings instead, and the freed width went to
+ * Name/Phone/Guardian. Widths still carry the longest unbreakable tokens
+ * with room to spare: "CYO-0001" (39.5pt), the verify-s3 fixture name and
+ * guardian lines ("Verifythree Alpha <15-digit token>" ≈ 137.9pt, its
+ * guardian ≈ 132.3pt) and the fixture's 19-digit phones (≈ 89.8pt) each stay
+ * on one line, so text extraction always yields them whole (INV-5).
  */
 const PAD_X = 2.5
 const PAD_Y = 3
 const COLUMNS = [
   { head: 'No. ', width: 45.5 },
-  { head: 'Name ', width: 145.5 },
-  { head: 'Section ', width: 41.5 },
-  { head: 'Phone ', width: 97 },
-  { head: 'Guardian ', width: 140 },
-  { head: 'Activities', width: 45.78 }
+  { head: 'Name ', width: 155 },
+  { head: 'Phone ', width: 100 },
+  { head: 'Guardian ', width: 160.5 },
+  { head: 'Activities', width: 54.28 }
 ]
+
+/** The three age sections, in register order (0001 CHECK constraint). */
+const SECTION_ORDER = ['Infant Jesus (6–11)', 'Young Apostles (12–17)', 'Christian Soldiers (18+)']
+const SECTION_BG = '#E8F3EA' // DESIGN.md primary-soft, as a PDF tint
 
 /**
  * E01-REQ-13 — PDF export of the full active member list with contacts.
@@ -57,10 +62,12 @@ const COLUMNS = [
  * date. An empty registry is a 200 with a "No members." line, not an error.
  *
  * E04 story 4.4 (REQ-12) — the layout follows DESIGN.md §PDF Export
- * Template: logo + title header, a 6-column table with repeating white-on-
- * green heads, zebra rows and 0.5pt separators, a totals line and a motto
- * footer with {i}/{n} on every page. Nothing is set above 13pt. The gate,
- * the SQL and the response headers are untouched (INV-1, INV-5).
+ * Template: logo + title header, a 5-column table whose rows are grouped
+ * under the three age-section heading bands (Dec 2026 — the Section column
+ * was removed in favor of the groups), repeating white-on-green heads, zebra
+ * rows and 0.5pt separators, a totals line and a motto footer with {i}/{n}
+ * on every page. Nothing is set above 13pt. The gate, the SQL and the
+ * response headers are untouched (INV-1, INV-5).
  */
 export default defineEventHandler(async (event) => {
   await requireAuth(event)
@@ -180,63 +187,90 @@ function renderRosterPdf(rows: ExportRow[], date: string, logo: Buffer | null): 
   if (count === 0) {
     doc.font(BODY_FONT).fontSize(9).fillColor(INK).text('No members.', MARGIN, tableTop + 6)
   } else {
-    let y = drawHeadRow(doc, tableTop)
+    // Grouped by the three age sections (Dec 2026) — each group gets a
+    // tinted heading band instead of a Section column. A row outside the
+    // three sections (the 0001 CHECK says impossible) would ride a final
+    // "Other" band, so nothing silently vanishes from the register printout.
+    const groups = [
+      ...SECTION_ORDER.map((name) => ({
+        name,
+        members: rows.filter((r) => r.section === name)
+      })),
+      { name: 'Other', members: rows.filter((r) => !SECTION_ORDER.includes(r.section)) }
+    ].filter((g) => g.members.length > 0)
 
-    rows.forEach((m, i) => {
-      const cells = [
-        formatMembershipNumber(m.number),
-        m.full_name,
-        m.section,
-        m.member_phone ?? '—',
-        guardianCell(m),
-        m.activities ?? '—'
-      ]
-      // Row height = the tallest wrapped cell.
-      const height =
-        Math.max(
-          ...cells.map((cell, c) =>
-            doc
-              .font(BODY_FONT)
-              .fontSize(8.5)
-              .heightOfString(cell, { width: COLUMNS[c].width - PAD_X * 2 })
-          )
-        ) +
-        PAD_Y * 2
+    const bottomLimit = () => doc.page.height - doc.page.margins.bottom - 24
+    const bandH = sectionBandHeight(doc)
+    const headH = headRowHeight(doc)
 
-      // Page break: fresh page, head row repeats at the top margin. The
-      // table stops 24pt above the bottom margin — the footer strip, which
-      // pdfkit would otherwise page-break around (text() never draws below
-      // page.maxY() without adding a page).
-      if (y + height > doc.page.height - doc.page.margins.bottom - 24) {
+    let y = tableTop
+    for (const g of groups) {
+      // Never strand a band + head row at the foot of a page.
+      if (y + bandH + headH + 14 > bottomLimit()) {
         doc.addPage()
-        y = drawHeadRow(doc, doc.page.margins.top)
+        y = doc.page.margins.top
       }
+      y = drawSectionBand(doc, y, g.name, g.members.length)
+      y = drawHeadRow(doc, y)
 
-      if (i % 2 === 1) doc.rect(MARGIN, y, width, height).fill(ZEBRA)
-      cells.forEach((cell, c) => {
-        const x = MARGIN + COLUMNS.slice(0, c).reduce((s, col) => s + col.width, 0)
+      g.members.forEach((m, i) => {
+        const cells = [
+          formatMembershipNumber(m.number),
+          m.full_name,
+          m.member_phone ?? '—',
+          guardianCell(m),
+          m.activities ?? '—'
+        ]
+        // Row height = the tallest wrapped cell.
+        const height =
+          Math.max(
+            ...cells.map((cell, c) =>
+              doc
+                .font(BODY_FONT)
+                .fontSize(8.5)
+                .heightOfString(cell, { width: COLUMNS[c].width - PAD_X * 2 })
+            )
+          ) +
+          PAD_Y * 2
+
+        // Page break: fresh page, the section band and the green head row
+        // repeat at the top margin. The table stops 24pt above the bottom
+        // margin — the footer strip, which pdfkit would otherwise page-break
+        // around (text() never draws below page.maxY() without adding a page).
+        if (y + height > bottomLimit()) {
+          doc.addPage()
+          y = drawSectionBand(doc, doc.page.margins.top, g.name, g.members.length, true)
+          y = drawHeadRow(doc, y)
+        }
+
+        if (i % 2 === 1) doc.rect(MARGIN, y, width, height).fill(ZEBRA)
+        cells.forEach((cell, c) => {
+          const x = MARGIN + COLUMNS.slice(0, c).reduce((s, col) => s + col.width, 0)
+          doc
+            .font(BODY_FONT)
+            .fontSize(8.5)
+            .fillColor(INK)
+            .text(cell, x + PAD_X, y + PAD_Y, { width: COLUMNS[c].width - PAD_X * 2 })
+        })
+        // Hairline at the very bottom edge of the row (inside it, so the next
+        // row's zebra fill never clips it).
         doc
-          .font(BODY_FONT)
-          .fontSize(8.5)
-          .fillColor(INK)
-          .text(cell, x + PAD_X, y + PAD_Y, { width: COLUMNS[c].width - PAD_X * 2 })
+          .lineWidth(0.5)
+          .strokeColor(SEPARATOR)
+          .moveTo(MARGIN, y + height - 0.25)
+          .lineTo(MARGIN + width, y + height - 0.25)
+          .stroke()
+        y += height
       })
-      // Hairline at the very bottom edge of the row (inside it, so the next
-      // row's zebra fill never clips it).
-      doc
-        .lineWidth(0.5)
-        .strokeColor(SEPARATOR)
-        .moveTo(MARGIN, y + height - 0.25)
-        .lineTo(MARGIN + width, y + height - 0.25)
-        .stroke()
-      y += height
-    })
+
+      y += 8 // air between sections
+    }
 
     doc
       .font(HEAD_FONT)
       .fontSize(9)
       .fillColor(INK)
-      .text(`Total: ${count} ${count === 1 ? 'member' : 'members'}`, MARGIN, y + 8, {
+      .text(`Total: ${count} ${count === 1 ? 'member' : 'members'}`, MARGIN, y + 4, {
         lineBreak: false
       })
   }
@@ -246,10 +280,15 @@ function renderRosterPdf(rows: ExportRow[], date: string, logo: Buffer | null): 
   return done
 }
 
+/** Height of the white-on-green head row (also used for page-break math). */
+function headRowHeight(doc: InstanceType<typeof PDFDocument>): number {
+  return doc.font(HEAD_FONT).fontSize(9).heightOfString('Ag') + 9
+}
+
 /** White-on-CYO-green head row starting at y; returns the y below it. */
 function drawHeadRow(doc: InstanceType<typeof PDFDocument>, y: number): number {
   const width = doc.page.width - MARGIN * 2
-  const height = doc.font(HEAD_FONT).fontSize(9).heightOfString('Ag') + 9
+  const height = headRowHeight(doc)
   doc.rect(MARGIN, y, width, height).fill(CYO_GREEN)
   let x = MARGIN
   for (const col of COLUMNS) {
@@ -260,6 +299,43 @@ function drawHeadRow(doc: InstanceType<typeof PDFDocument>, y: number): number {
       .text(col.head, x + PAD_X, y + 4.5, { width: col.width - PAD_X * 2, lineBreak: false })
     x += col.width
   }
+  return y + height
+}
+
+/** Height of a section heading band (also used for page-break math). */
+function sectionBandHeight(doc: InstanceType<typeof PDFDocument>): number {
+  return doc.font(HEAD_FONT).fontSize(9.5).heightOfString('Ag') + 9
+}
+
+/**
+ * Soft-green band naming the age section above its group of rows, with the
+ * group's member count at the right. `continued` marks the band redrawn on a
+ * fresh page mid-section.
+ */
+function drawSectionBand(
+  doc: InstanceType<typeof PDFDocument>,
+  y: number,
+  name: string,
+  count: number,
+  continued = false
+): number {
+  const width = doc.page.width - MARGIN * 2
+  const height = sectionBandHeight(doc)
+  doc.rect(MARGIN, y, width, height).fill(SECTION_BG)
+  doc
+    .font(HEAD_FONT)
+    .fontSize(9.5)
+    .fillColor(DEEP_GREEN)
+    .text(`${name}${continued ? ' — continued' : ''}`, MARGIN + PAD_X * 2, y + 4.5, {
+      lineBreak: false
+    })
+  const label = `${count} ${count === 1 ? 'member' : 'members'}`
+  const labelW = doc.font(BODY_FONT).fontSize(8.5).widthOfString(label)
+  doc
+    .font(BODY_FONT)
+    .fontSize(8.5)
+    .fillColor(MUTED)
+    .text(label, MARGIN + width - PAD_X * 2 - labelW, y + 5, { lineBreak: false })
   return y + height
 }
 
