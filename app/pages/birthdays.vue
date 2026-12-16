@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * Birthdays (owner ask, Dec 2026) — the wish list: active members whose
- * birthdays are today or land in the next 30 days, each with a branded CYO
- * flyer the secretary can download or send straight to WhatsApp (Web Share
- * on phones; download + wa.me text on desktop). Data comes from the gated
- * /api/birthdays register — nothing here is public.
+ * Birthdays (owner ask, Dec 2026) — the wish register in the roster's table
+ * skin: No. · Name · Section · Birthday date · Flyer (the owner trimmed the
+ * row down to columns and a single action). Today's celebrants lead in a
+ * gold-banded table; the next 30 days follow; the rest of the year opens on
+ * demand. Data comes from the gated /api/birthdays register.
  */
 interface BirthdayItem {
   id: number
@@ -31,103 +31,42 @@ const showAll = ref(false)
 const busy = ref<number | null>(null)
 const note = ref('')
 
-const firstName = (i: BirthdayItem): string => (i.preferred_name || i.full_name).split(/\s+/)[0]
-
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December'
-]
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 function dayName(iso: string): string {
   const [, m, d] = iso.split('-').map(Number)
   return `${d} ${MONTHS[m - 1]}`
 }
 
-function whenShort(i: BirthdayItem): string {
+function birthdayCell(i: BirthdayItem): string {
   if (i.days_away === 0) return 'Today!'
-  if (i.days_away === 1) return 'Tomorrow'
-  return dayName(i.next_on)
+  if (i.days_away === 1) return `${dayName(i.next_on)} · tomorrow`
+  return `${dayName(i.next_on)} · in ${i.days_away} days`
 }
-
-function whenFlyer(i: BirthdayItem): string {
-  if (i.days_away === 0) return `today, ${dayName(i.next_on)}`
-  if (i.days_away === 1) return `tomorrow, ${dayName(i.next_on)}`
-  return `${dayName(i.next_on)}`
-}
-
-function wishLine(i: BirthdayItem): string {
-  return `turns ${i.turning}${i.section ? ` · ${i.section}` : ''}`
-}
-
-async function renderFlyer(i: BirthdayItem): Promise<Blob> {
-  busy.value = i.id
-  try {
-    return await makeBirthdayFlyer({
-      name: i.preferred_name || i.full_name,
-      line: wishLine(i),
-      when: whenFlyer(i)
-    })
-  } finally {
-    busy.value = null
-  }
-}
-
-function saveBlob(blob: Blob, name: string): void {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 4000)
-}
-
-const slug = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
 async function downloadFlyer(i: BirthdayItem): Promise<void> {
   note.value = ''
+  busy.value = i.id
   try {
-    const blob = await renderFlyer(i)
-    saveBlob(blob, `cyo-birthday-${slug(i.preferred_name || i.full_name)}.png`)
+    const blob = await makeBirthdayFlyer({
+      name: i.preferred_name || i.full_name,
+      section: i.section,
+      birthdayIso: i.next_on
+    })
+    const fileName = `cyo-birthday-${i.preferred_name || i.full_name}`
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${fileName}.png`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 4000)
   } catch {
     note.value = 'Could not draw the flyer on this browser — try Chrome.'
-  }
-}
-
-async function shareWhatsApp(i: BirthdayItem): Promise<void> {
-  note.value = ''
-  try {
-    const blob = await renderFlyer(i)
-    const fileName = `cyo-birthday-${slug(i.preferred_name || i.full_name)}.png`
-    const text = `Happy birthday, ${firstName(i)}! 🎉 God bless you. — CYO, St. John the Baptist Parish, Akwaley`
-    const file = new File([blob], fileName, { type: 'image/png' })
-    const nav = navigator as Navigator & {
-      canShare?: (d: { files: File[] }) => boolean
-      share?: (d: { files?: File[]; title?: string; text?: string }) => Promise<void>
-    }
-    if (nav.share && nav.canShare?.({ files: [file] })) {
-      try {
-        await nav.share({ files: [file], title: 'CYO birthday wish', text })
-        return
-      } catch (e: unknown) {
-        if ((e as { name?: string })?.name === 'AbortError') return // user backed out
-        // fall through to download + wa.me
-      }
-    }
-    saveBlob(blob, fileName)
-    note.value = 'Saved the flyer image — WhatsApp opened in a new tab; attach the saved image to the chat.'
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank')
-  } catch {
-    note.value = 'Could not draw the flyer on this browser — try Chrome.'
+  } finally {
+    busy.value = null
   }
 }
 </script>
@@ -161,45 +100,61 @@ async function shareWhatsApp(i: BirthdayItem): Promise<void> {
 
       <template v-else>
         <!-- Due today — wish them before the day passes. -->
-        <section v-if="bd.today.length" class="bd-today">
-          <h2 class="bd-band bd-band-today">🎉 Celebrating today</h2>
-          <div v-for="i in bd.today" :key="`t-${i.id}`" class="bd-row bd-row-today">
-            <span class="bd-avatar bd-avatar-gold">{{ firstName(i)[0] }}</span>
-            <span class="bd-who">
-              <b class="bd-name">{{ i.full_name }}</b>
-              <span class="bd-meta">CYO-{{ String(i.number).padStart(4, '0') }} · {{ wishLine(i) }}</span>
-            </span>
-            <span class="bd-when">Today!</span>
-            <span class="bd-acts">
-              <button class="btn btn-primary btn-sm" type="button" :disabled="busy === i.id" @click="shareWhatsApp(i)">
-                Wish on WhatsApp
-              </button>
-              <button class="btn btn-plain btn-sm" type="button" :disabled="busy === i.id" @click="downloadFlyer(i)">
-                Flyer
-              </button>
-            </span>
-          </div>
+        <section v-if="bd.today.length" class="card roster-card bd-card">
+          <div class="bd-band bd-band-today">🎉 Celebrating today</div>
+          <table class="roster bd-table">
+            <thead>
+              <tr>
+                <th scope="col">No.</th>
+                <th scope="col">Name</th>
+                <th scope="col" class="bd-col-section">Section</th>
+                <th scope="col" class="bd-col-date">Birthday date</th>
+                <th scope="col" class="bd-col-act"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="i in bd.today" :key="`t-${i.id}`" class="bd-row">
+                <td class="bd-no">CYO-{{ String(i.number).padStart(4, '0') }}</td>
+                <td class="bd-name">{{ i.full_name }}</td>
+                <td class="bd-section">{{ i.section || '—' }}</td>
+                <td class="bd-date"><b class="bd-today-word">Today!</b> · {{ dayName(i.next_on) }}</td>
+                <td class="bd-act">
+                  <button class="btn btn-primary btn-sm" type="button" :disabled="busy === i.id" @click="downloadFlyer(i)">
+                    {{ busy === i.id ? 'Drawing…' : 'Flyer' }}
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </section>
 
         <!-- Coming up within the month. -->
-        <section v-if="bd.upcoming.length" class="card bd-card">
-          <h2 class="bd-band">Coming up (30 days)</h2>
-          <div v-for="i in bd.upcoming" :key="`u-${i.id}`" class="bd-row">
-            <span class="bd-avatar">{{ firstName(i)[0] }}</span>
-            <span class="bd-who">
-              <b class="bd-name">{{ i.full_name }}</b>
-              <span class="bd-meta">CYO-{{ String(i.number).padStart(4, '0') }} · {{ wishLine(i) }}</span>
-            </span>
-            <span class="bd-when">{{ whenShort(i) }}</span>
-            <span class="bd-acts">
-              <button class="btn btn-plain btn-sm" type="button" :disabled="busy === i.id" @click="shareWhatsApp(i)">
-                WhatsApp
-              </button>
-              <button class="btn btn-plain btn-sm" type="button" :disabled="busy === i.id" @click="downloadFlyer(i)">
-                Flyer
-              </button>
-            </span>
-          </div>
+        <section v-if="bd.upcoming.length" class="card roster-card bd-card">
+          <div class="bd-band">Coming up (30 days)</div>
+          <table class="roster bd-table">
+            <thead>
+              <tr>
+                <th scope="col">No.</th>
+                <th scope="col">Name</th>
+                <th scope="col" class="bd-col-section">Section</th>
+                <th scope="col" class="bd-col-date">Birthday date</th>
+                <th scope="col" class="bd-col-act"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="i in bd.upcoming" :key="`u-${i.id}`" class="bd-row">
+                <td class="bd-no">CYO-{{ String(i.number).padStart(4, '0') }}</td>
+                <td class="bd-name">{{ i.full_name }}</td>
+                <td class="bd-section">{{ i.section || '—' }}</td>
+                <td class="bd-date">{{ birthdayCell(i) }}</td>
+                <td class="bd-act">
+                  <button class="btn btn-plain btn-sm" type="button" :disabled="busy === i.id" @click="downloadFlyer(i)">
+                    {{ busy === i.id ? 'Drawing…' : 'Flyer' }}
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </section>
 
         <p v-if="bd.later.length > 0" class="bd-later">
@@ -208,24 +163,32 @@ async function shareWhatsApp(i: BirthdayItem): Promise<void> {
           </button>
         </p>
 
-        <section v-if="showAll && bd.later.length" class="card bd-card">
-          <h2 class="bd-band">Later in the year</h2>
-          <div v-for="i in bd.later" :key="`l-${i.id}`" class="bd-row">
-            <span class="bd-avatar">{{ firstName(i)[0] }}</span>
-            <span class="bd-who">
-              <b class="bd-name">{{ i.full_name }}</b>
-              <span class="bd-meta">CYO-{{ String(i.number).padStart(4, '0') }} · {{ wishLine(i) }}</span>
-            </span>
-            <span class="bd-when">{{ dayName(i.next_on) }}</span>
-            <span class="bd-acts">
-              <button class="btn btn-plain btn-sm" type="button" :disabled="busy === i.id" @click="shareWhatsApp(i)">
-                WhatsApp
-              </button>
-              <button class="btn btn-plain btn-sm" type="button" :disabled="busy === i.id" @click="downloadFlyer(i)">
-                Flyer
-              </button>
-            </span>
-          </div>
+        <section v-if="showAll && bd.later.length" class="card roster-card bd-card">
+          <div class="bd-band">Later in the year</div>
+          <table class="roster bd-table">
+            <thead>
+              <tr>
+                <th scope="col">No.</th>
+                <th scope="col">Name</th>
+                <th scope="col" class="bd-col-section">Section</th>
+                <th scope="col" class="bd-col-date">Birthday date</th>
+                <th scope="col" class="bd-col-act"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="i in bd.later" :key="`l-${i.id}`" class="bd-row">
+                <td class="bd-no">CYO-{{ String(i.number).padStart(4, '0') }}</td>
+                <td class="bd-name">{{ i.full_name }}</td>
+                <td class="bd-section">{{ i.section || '—' }}</td>
+                <td class="bd-date">{{ dayName(i.next_on) }}</td>
+                <td class="bd-act">
+                  <button class="btn btn-plain btn-sm" type="button" :disabled="busy === i.id" @click="downloadFlyer(i)">
+                    {{ busy === i.id ? 'Drawing…' : 'Flyer' }}
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </section>
 
         <p v-if="bd.today.length === 0 && bd.upcoming.length === 0" class="empty-lead bd-quiet">
@@ -242,14 +205,10 @@ async function shareWhatsApp(i: BirthdayItem): Promise<void> {
 }
 
 .bd-card {
-  padding: 0;
-  overflow: hidden;
-  border-radius: var(--radius-md);
   margin-top: 14px;
 }
 
 .bd-band {
-  margin: 0;
   padding: 10px 14px;
   background: var(--primary-soft);
   color: var(--primary-deep);
@@ -263,85 +222,51 @@ async function shareWhatsApp(i: BirthdayItem): Promise<void> {
 .bd-band-today {
   background: var(--accent);
   color: var(--accent-foreground);
-  border-top-left-radius: var(--radius-md);
-  border-top-right-radius: var(--radius-md);
 }
 
-.bd-today .bd-card,
-.bd-today {
-  margin-top: 14px;
+.bd-col-section {
+  width: 220px;
 }
 
-.bd-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--border);
+.bd-col-date {
+  width: 180px;
 }
 
-.bd-row:last-child {
-  border-bottom: 0;
+.bd-col-act {
+  width: 96px;
 }
 
-.bd-row-today {
-  background: color-mix(in srgb, var(--accent) 10%, white);
-  border: 1px solid var(--border);
-  border-top: 0;
-  border-radius: 0 0 var(--radius-md) var(--radius-md);
-}
-
-.bd-avatar {
-  width: 38px;
-  height: 38px;
-  flex: none;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-  background: var(--primary-soft);
-  color: var(--primary-deep);
-  font-weight: 700;
-  font-size: 16px;
-}
-
-.bd-avatar-gold {
-  background: var(--card);
-  color: var(--primary-deep);
-}
-
-.bd-who {
-  min-width: 0;
-  flex: 1;
-  display: block;
+.bd-no {
+  white-space: nowrap;
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
 .bd-name {
-  display: block;
-  font-size: 14px;
-  color: var(--foreground);
+  font-weight: 700;
 }
 
-.bd-meta {
-  display: block;
-  font-size: 12px;
+.bd-section {
   color: var(--muted-foreground);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  max-width: 22ch;
 }
 
-.bd-when {
-  flex: none;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--muted-foreground);
+.bd-date {
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
-.bd-acts {
-  flex: none;
-  display: flex;
-  gap: 6px;
+.bd-today-word {
+  color: var(--primary);
+}
+
+.bd-act {
+  text-align: right;
 }
 
 .btn-sm {
@@ -371,14 +296,58 @@ async function shareWhatsApp(i: BirthdayItem): Promise<void> {
   text-align: center;
 }
 
+/* Below 720px the roster skin stacks rows into cards; give this table the
+   same treatment: No. + name up top, section + date as quiet lines, Flyer
+   at the foot. */
 @media (max-width: 720px) {
-  .bd-row {
-    flex-wrap: wrap;
+  .bd-table thead {
+    display: none;
   }
 
-  .bd-acts {
-    width: 100%;
-    justify-content: flex-end;
+  .bd-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'name no'
+      'section section'
+      'date act';
+    gap: 4px 10px;
+    align-items: center;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    margin-bottom: 8px;
+    background: var(--card);
+  }
+
+  .bd-row > td {
+    border-bottom: 0;
+    height: auto;
+    padding: 0;
+  }
+
+  .bd-name {
+    grid-area: name;
+    white-space: normal;
+  }
+
+  .bd-no {
+    grid-area: no;
+    justify-self: end;
+  }
+
+  .bd-section {
+    grid-area: section;
+    max-width: none;
+  }
+
+  .bd-date {
+    grid-area: date;
+    white-space: normal;
+  }
+
+  .bd-act {
+    grid-area: act;
   }
 }
 </style>
