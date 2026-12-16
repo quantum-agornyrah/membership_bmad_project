@@ -84,7 +84,7 @@ async function submit() {
               id="login-name"
               v-model="name"
               type="text"
-              placeholder="e.g. Akorfa"
+              placeholder="e.g. Secretary Name"
               autocomplete="username"
               autofocus
               required
