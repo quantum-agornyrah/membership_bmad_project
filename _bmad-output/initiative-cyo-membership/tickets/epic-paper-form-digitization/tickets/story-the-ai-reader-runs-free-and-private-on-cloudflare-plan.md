@@ -134,6 +134,8 @@ Built 2026-12-15 at baseline `722f2dc` (vendor dispatch in `extractProposals`, `
 
 **Gate status 2026-12-16: (a) ✓ · (b) ✓ · (c) ✓ (19.6%) · (d) ✓ — all gates clear; awaiting the four Vercel variables from the owner.**
 
+**ENABLED IN PRODUCTION 2026-12-16 (owner):** all four variables set on Vercel (`EXTRACTION_ENABLED=1`, `EXTRACTION_VENDOR=cloudflare`, `CF_ACCOUNT_ID`, `CF_API_TOKEN`); owner report verbatim: "is done and everything works on live now" — the AI reader is ON on the deployed site and working. Same day: docs/backup branch merged as PR #17 (`bb9ee30`) — today's 02:30 UTC run predated the merge, so the **first scan-excluded backup runs 2026-12-17 02:30 UTC**. Anonymous probes of `https://cyo-membership.vercel.app` (2026-12-16): `/login` 200, `/join` 200, `/api/members` unauthenticated 401 (INV-1 intact).
+
 ## Plan Change Log
 
 - 2026-12-15 (build): none — implemented as planned; offline-test mechanism deviates mechanically as noted in Implementation Notes.
