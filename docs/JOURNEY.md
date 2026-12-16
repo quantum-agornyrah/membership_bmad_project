@@ -220,8 +220,13 @@ PR #15 on 2026-12-15**.
 - **First real form through the Cloudflare reader:** 16 fields proposed, 5
   corrected by the secretary → **31% correction rate on one sample — a yellow
   light, not a verdict**. The member saved correctly (number assigned,
-  guardian name right). The batch of 4–9 real forms continues tomorrow;
-  under 30% → the reader goes live on the deployed site.
+  guardian name right).
+- **Batch complete (2026-12-16):** four more real forms worked honestly by
+  the owner (different hands, no cherry-picking). Totals: **18 corrected of
+  92 proposed = 19.6% — under the 30% line. Gate (c) PASSED.** Neat
+  handwriting read at 0% corrections; the rate concentrates in the hard
+  forms. All four enablement gates now clear; live enablement awaits the
+  four Vercel variables (runbook in the 2.5 plan).
 
 ## 4. What the app can do today (the full feature list)
 
@@ -351,7 +356,7 @@ its own.
 | Retrospectives run | 2 (E01, E02) — every finding triaged, nothing hand-waved |
 | Real-form timings recorded | 10 (KR-1.2: median 4:04 · KR-1.3: median 41s) |
 | KR-1.1 | Good (all 5 lookups under 10s) |
-| Live AI correction rate | 5/16 = 31% on the first real form — batch in progress |
+| Live AI correction rate | 18/92 = 19.6% across 5 real forms (12-15/16) — **under the 30% line, gate passed** |
 | Known open items | tracked, none hidden (see `docs/IMPROVEMENTS.md`) |
 
 ---

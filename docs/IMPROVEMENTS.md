@@ -133,14 +133,15 @@ a one-line warning stops it.
 **Why:** "find me CYO-0142" is how a secretary speaks when someone quotes a
 number; today that requires remembering the child's name.
 
-### 13. Tighten the AI reader's prompt *(new — only if the batch says so)* — S
+### 13. Tighten the AI reader's prompt *(new — batch result in, no longer gate-blocking)* — S
 **What:** harden the extraction prompt against the failure patterns seen in
 the first real forms: never fill a blank field (it guesses gender/section),
 keep the guardian's phone out of the member's phone field, and handle
 tick-box activities like "Marching/Drill".
-**Why:** the first real form came back at a 31% correction rate — over the
-30% line. If the full batch confirms it, a prompt pass is the cheapest fix
-before deciding whether the reader goes live.
+**Why:** the 2026-12-16 batch PASSED at 19.6% (18/92), so this is optional
+quality tuning, not a gate. The pattern data: `emergency_name` was the most
+corrected field (all three corrected forms), then `guardian_name`, `dob`, and
+phone digits — neat handwriting read at 0% corrections.
 
 ### 14. See production errors without guessing *(new)* — S
 **What:** either the free tier of an error monitor (e.g. Sentry) or a
