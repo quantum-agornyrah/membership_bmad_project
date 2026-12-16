@@ -1369,15 +1369,17 @@ dl.field-pairs dd {
   overflow: hidden;
 }
 
-/* The roundel as a decorative watermark: 12% opacity, never interactive. */
+/* The roundel as a decorative watermark: sized well past the 420px card so
+   the ring shows all around it (owner ask, Dec 2026); low opacity, never
+   interactive. */
 .login-watermark {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: min(72vmin, 560px);
+  width: min(125vmin, 900px);
   height: auto;
-  opacity: 0.12;
+  opacity: 0.15;
   pointer-events: none;
   user-select: none;
 }

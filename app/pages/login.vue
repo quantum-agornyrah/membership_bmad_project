@@ -4,8 +4,7 @@
  * card over a quiet watermarked page (the roundel at 12%, decorative), the
  * roundel on a 64px white chip, a password eye that keeps the caret, the
  * parish line, the error above the button, and the motto as a card caption.
- * No green header bar. Sign-in takes the secretary's name; the route also
- * accepts their email (0007) so parish mailboxes work as usernames.
+ * No green header bar. Sign-in takes the secretary's name.
  */
 import { nextTick, ref } from 'vue'
 

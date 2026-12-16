@@ -26,18 +26,14 @@ try {
       console.error(`SECRETARY_${n}_NAME / SECRETARY_${n}_PASSWORD are not set in .env`)
       process.exit(1)
     }
-    // Optional (0007): the sign-in card asks for an email; unset keeps
-    // name-only sign-in for that secretary.
-    const email = env[`SECRETARY_${n}_EMAIL`] || null
     const passwordHash = hashPassword(password)
     await sql`
-      INSERT INTO secretaries (name, password_hash, email)
-      VALUES (${name}, ${passwordHash}, ${email})
+      INSERT INTO secretaries (name, password_hash)
+      VALUES (${name}, ${passwordHash})
       ON CONFLICT (name) DO UPDATE SET
-        password_hash = EXCLUDED.password_hash,
-        email = COALESCE(EXCLUDED.email, secretaries.email)
+        password_hash = EXCLUDED.password_hash
     `
-    console.log(`seeded  secretary "${name}"${email ? ` <${email}>` : ''}`)
+    console.log(`seeded  secretary "${name}"`)
   }
 } finally {
   await sql.end()

@@ -7,10 +7,9 @@ interface LoginBody {
 }
 
 /**
- * E01-REQ-11 / E01-REQ-16 — sign in with the secretary's email (the sign-in
- * card's label, since the 2026 design refresh) or their name — both stay
- * valid sign-ins; the password is the same either way. One generic error for
- * an unknown account and for a wrong password (no user enumeration).
+ * E01-REQ-11 / E01-REQ-16 — sign in with the secretary's name; the password
+ * is checked against the stored hash. One generic error for an unknown
+ * account and for a wrong password (no user enumeration).
  */
 export default defineEventHandler(async (event) => {
   const body = ((await readBody<LoginBody>(event).catch(() => null)) ?? {}) as LoginBody
@@ -30,7 +29,7 @@ export default defineEventHandler(async (event) => {
 
   const sql = db()
   const rows = await sql.unsafe<{ id: number; name: string; password_hash: string }[]>(
-    'SELECT id, name, password_hash FROM secretaries WHERE name = $1 OR (email IS NOT NULL AND lower(email) = lower($1))',
+    'SELECT id, name, password_hash FROM secretaries WHERE name = $1',
     [name]
   )
 
