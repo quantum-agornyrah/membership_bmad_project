@@ -25,6 +25,16 @@ function fieldError(field: string, message: string): never {
 export default defineEventHandler(async (event) => {
   const user = await requireAuth(event)
 
+  // Door pre-check (2026-12-16): the multipart body is the scan plus a few
+  // kilobytes of boundary/field overhead, so a content-length that far over
+  // the cap is guaranteed oversize — reject before readMultipartFormData
+  // buffers the whole upload into memory. Smaller bodies still get the
+  // exact decoded-byte check below (the 64 KB tolerance covers the overhead).
+  const contentLength = Number(getHeader(event, 'content-length') ?? 0)
+  if (contentLength > MAX_SCAN_BYTES + 64 * 1024) {
+    fieldError('scan', 'The photo is too large (max 4 MB). Take it again from further away.')
+  }
+
   const parts = await readMultipartFormData(event).catch(() => undefined)
   const file = (parts ?? []).find((p) => p.name === 'scan' && p.data && p.data.length > 0)
 
