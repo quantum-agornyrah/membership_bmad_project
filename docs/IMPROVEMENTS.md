@@ -30,6 +30,12 @@ localhost is fine") — diagnosis confirmed against the code the same day.
 **Root cause (process):** Vercel auto-deploys code on merge, but migrations
 are manual; the deploy runbook now carries an explicit "re-run migrations
 after every merge that adds one" step (added 2026-12-15).
+**RESOLVED 2026-12-16** — the owner ran `scripts/migrate.mjs` against the
+production Neon database (scratch-directory procedure, DEPLOYMENT.md §1)
+after merging PRs #18/#19; owner confirmed completion the same day. No new
+migration ships with the release (the email-login migration 0007 was
+removed before merge), so future merges are migration-free unless a file is
+added to `server/db/migrations/`.
 
 ### 1. Exclude scans from the nightly backup *(tracked: AI-E2-5)* — S
 **What:** add `--exclude-table-data=public.digitizations` to

@@ -3,7 +3,7 @@ title: 'Story 2.4 — The form reads itself (v2)'
 type: feature
 ticket: '4'
 created: '2026-12-14'
-status: built
+status: done
 baseline_revision: '9dbfe41613b892fb6247863bb5bf72974af66e8e'
 route: 'full'
 route_source: auto
@@ -148,3 +148,7 @@ Thorough review (4 lenses), 2026-12-14. Diff `/tmp/opencode/story-2.4-review-dif
 - Flag ON + bogus key: extract → 502 after ≤ timeout; NO proposals persisted; Try again re-calls; second consecutive failure still leaves manual entry and confirm fully working.
 - psql: `proposals <> '{}'` never appears before a successful real call; `corrections` NULL for confirms without proposals; after seeding a fake proposals row by SQL and confirming with one field changed, `corrections` lists exactly that field and `/api/digitizations` `correctionsSummary` reports it; `number_series.next` unchanged by every extract.
 - Human gate (live, with the user): real drive-form photos through the real key — prefill quality, one KR-1.2 timing, and the correction-rate line; plus parish sign-off recorded before enabling on Vercel. NOT runnable this session (no key yet) — implementation proves everything up to that line.
+
+## Acceptance
+
+- 2026-12-16 — Accepted by the owner (parish sign-off for cloud OCR recorded 2026-12-15; owner confirmed acceptance 2026-12-16). Status marked done.

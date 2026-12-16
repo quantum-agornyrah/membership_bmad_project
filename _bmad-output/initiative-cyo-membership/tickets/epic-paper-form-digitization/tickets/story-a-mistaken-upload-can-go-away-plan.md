@@ -3,7 +3,7 @@ title: 'Story 2.3 — A mistaken upload can go away'
 type: feature
 ticket: '3'
 created: '2026-12-14'
-status: built
+status: done
 baseline_revision: '6648f33db3d2c275b650e9002ba8d45e61767f24'
 route: 'oneshot'
 route_source: auto
@@ -66,3 +66,7 @@ Quick lens (ses_d8bb5770cffemrVOgMMs98HN3P), 5 findings, each verified before ve
 | 3 | Integral ids > int4 range (e.g. 99999999999) → Postgres range error → 500 on the new destructive route | **low** | patch | Confirmed live: 500 before fix. Route now bounds `id <= 2_147_483_647` (400), re-probed live: 400. Sibling read routes share the hole but are pre-existing and out of this story's scope. |
 | 4 | `refresh()` inside the DELETE's try — a refresh failure after a successful delete shows "Could not discard. Please try again." | **low** | patch | Confirmed by reading the code path. Restructured: only the DELETE failure sets the error; the list refresh is best-effort (row may linger visually until next load; the photo is gone either way). |
 | 5 | Route docstring attributes the race's scan-link guarantee to INV-2 instead of INV-4 | **low** | patch | Confirmed — INV-2 is the review-before-confirm rule; the scan-link property is INV-4. Comment corrected; code untouched by this item. |
+
+## Acceptance
+
+- 2026-12-16 — Owner accepted the epic's live checks (deployed-site discard check passed on the Vercel site 2026-12-15 per project records; owner confirmed acceptance 2026-12-16: "okay i have accepted the E04"; the digitize stories were walked through by the owner during the Dec 2026 rounds). Status marked done.
