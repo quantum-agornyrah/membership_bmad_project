@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
   const password = typeof body.password === 'string' ? body.password : ''
 
   const refuse = () =>
-    createError({ statusCode: 401, statusMessage: 'Invalid email or password', fatal: true })
+    createError({ statusCode: 401, statusMessage: 'Invalid name or password', fatal: true })
 
   if (!name || !password) {
     throw refuse()

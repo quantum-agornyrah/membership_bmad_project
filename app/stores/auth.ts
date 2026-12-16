@@ -36,7 +36,7 @@ export const useAuthStore = defineStore('auth', () => {
       checked.value = true
       return { ok: true }
     } catch {
-      return { ok: false, error: 'Invalid email or password.' }
+      return { ok: false, error: 'Invalid name or password.' }
     }
   }
 
