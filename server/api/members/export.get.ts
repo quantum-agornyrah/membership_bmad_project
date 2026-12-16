@@ -8,6 +8,7 @@ interface ExportRow {
   number: number
   full_name: string
   section: string
+  age: number | null
   member_phone: string | null
   guardian_name: string | null
   guardian_relationship: string | null
@@ -31,22 +32,23 @@ const BODY_FONT = 'Helvetica'
 
 /**
  * The five register columns inside the A4 content width (595.28 − 2×40 =
- * 515.28pt). The Section column is gone (Dec 2026): members are grouped
- * under the three age-section headings instead, and the freed width went to
- * Name/Phone/Guardian. Widths still carry the longest unbreakable tokens
+ * 515.28pt). Dec 2026 (owner ask): No. · Name · Phone · Age · Guardian —
+ * members group under the three age-section heading bands, and every phone
+ * number prints in brackets. Widths carry the longest unbreakable tokens
  * with room to spare: "CYO-0001" (39.5pt), the verify-s3 fixture name and
  * guardian lines ("Verifythree Alpha <15-digit token>" ≈ 137.9pt, its
- * guardian ≈ 132.3pt) and the fixture's 19-digit phones (≈ 89.8pt) each stay
- * on one line, so text extraction always yields them whole (INV-5).
+ * guardian ≈ 132.3pt) and the fixture's bracketed 19-digit phones
+ * (≈ 89.8 + brackets ≈ 99.2pt) each stay on one line, so text extraction
+ * always yields them whole (INV-5).
  */
 const PAD_X = 2.5
 const PAD_Y = 3
 const COLUMNS = [
   { head: 'No. ', width: 45.5 },
-  { head: 'Name ', width: 155 },
-  { head: 'Phone ', width: 100 },
-  { head: 'Guardian ', width: 160.5 },
-  { head: 'Activities', width: 54.28 }
+  { head: 'Name ', width: 148 },
+  { head: 'Phone ', width: 105 },
+  { head: 'Age ', width: 38 },
+  { head: 'Guardian ', width: 178.78 }
 ]
 
 /** The three age sections, in register order (0001 CHECK constraint). */
@@ -62,11 +64,12 @@ const SECTION_BG = '#E8F3EA' // DESIGN.md primary-soft, as a PDF tint
  * date. An empty registry is a 200 with a "No members." line, not an error.
  *
  * E04 story 4.4 (REQ-12) — the layout follows DESIGN.md §PDF Export
- * Template: logo + title header, a 5-column table whose rows are grouped
- * under the three age-section heading bands (Dec 2026 — the Section column
+ * Template: logo + title header, a 5-column table (No. · Name · Phone · Age
+ * · Guardian, phones in brackets — Dec 2026) whose rows are grouped
+ * under the three age-section heading bands (the Section column
  * was removed in favor of the groups), repeating white-on-green heads, zebra
  * rows and 0.5pt separators, a totals line and a motto footer with {i}/{n}
- * on every page. Nothing is set above 13pt. The gate, the SQL and the
+ * on every page. Nothing is set above 13pt. The gate and the
  * response headers are untouched (INV-1, INV-5).
  */
 export default defineEventHandler(async (event) => {
@@ -74,7 +77,7 @@ export default defineEventHandler(async (event) => {
 
   // Same active-rows shape as members.get.ts, plus the activity names.
   const rows = await db().unsafe<ExportRow[]>(
-    `SELECT number, full_name, section, member_phone,
+    `SELECT number, full_name, section, age, member_phone,
             guardian_name, guardian_relationship, guardian_phone,
             (SELECT string_agg(a.name, ', ' ORDER BY a.name)
                FROM member_activities ma
@@ -130,10 +133,10 @@ function pngSize(buf: Buffer): { w: number; h: number } | null {
 function guardianCell(m: ExportRow): string {
   if (m.guardian_name) {
     const rel = m.guardian_relationship ? ` (${m.guardian_relationship})` : ''
-    const phone = m.guardian_phone ? ` · ${m.guardian_phone}` : ''
+    const phone = m.guardian_phone ? ` (${m.guardian_phone})` : ''
     return `${m.guardian_name}${rel}${phone}`
   }
-  return m.guardian_phone ?? '—'
+  return m.guardian_phone ? `(${m.guardian_phone})` : '—'
 }
 
 function renderRosterPdf(rows: ExportRow[], date: string, logo: Buffer | null): Promise<Buffer> {
@@ -217,9 +220,9 @@ function renderRosterPdf(rows: ExportRow[], date: string, logo: Buffer | null): 
         const cells = [
           formatMembershipNumber(m.number),
           m.full_name,
-          m.member_phone ?? '—',
-          guardianCell(m),
-          m.activities ?? '—'
+          m.member_phone ? `(${m.member_phone})` : '—',
+          m.age != null ? String(m.age) : '—',
+          guardianCell(m)
         ]
         // Row height = the tallest wrapped cell.
         const height =
