@@ -3,7 +3,7 @@ title: 'Story 2.5 — The AI reader runs free and private on Cloudflare'
 type: feature
 ticket: '5'
 created: '2026-12-15'
-status: built
+status: done
 baseline_revision: '722f2dcd5858ae602cec057cbdee0e2df0b9fa2a'
 route: 'full'
 route_source: auto
@@ -164,3 +164,7 @@ Vendor dispatch lives in `extractProposals` (shared preflight then one adapter c
 
 **Manual checks (if no CLI):**
 - Live browser proof (dummy data only): open a fresh dummy-form digitization with vendor=cloudflare → review screen mounts pre-filled; record the observed fields + timing in Implementation Notes verbatim (never invented).
+
+## Acceptance
+
+- 2026-12-16 — Accepted by the owner. Gate evidence on record: correction-rate batch PASSED 19.6% (18/92, 5 real forms, 2026-12-16, ticket note); parish sign-off 2026-12-15; deployed-site checks passed. Reader ships OFF-by-default (EXTRACTION_ENABLED kill switch). Status marked done.
