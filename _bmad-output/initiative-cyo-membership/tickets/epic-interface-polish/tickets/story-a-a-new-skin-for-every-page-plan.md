@@ -3,7 +3,7 @@ title: 'Story 4.1 — A new skin for every page'
 type: feature
 ticket: 1
 created: '2026-12-11'
-status: built
+status: done
 baseline_revision: '8ae0fe8083ce5dffdf6bb2aa3eec4a3df2519d14'
 route: full
 route_source: auto

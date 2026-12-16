@@ -58,4 +58,5 @@ Verify: With 23 members seeded, page 1→2 pages exactly, the count line reads "
 
 - Plan note: pagination is client-visible but must be server-side (page/pageSize params on `GET /api/members` plus a total) so the count and "1–20 of N" are true for the whole register, not the loaded page.
 - Newest first = today's default list order; if the current order differs, the story follows the contract (newest first) and says so in its plan — this is a deliberate roster default, not a regression (E01 accepted "each member's number visible", not an order).
-- Evidence: (fill at build — deploy commit, device notes).
+- Evidence: deploy merge 01fc8a6 (PR #19); register pattern live on Members/Submissions/Birthdays incl. phone card stack, owner reviewed each round on localhost and asked for the fixes shipped in this branch; frozen matrix green on merged main
+- 2026-12-16 — **Accepted by the owner** ("okay i have accepted the E04 and i have merged the improvements-pass-1 PR"); status marked done.

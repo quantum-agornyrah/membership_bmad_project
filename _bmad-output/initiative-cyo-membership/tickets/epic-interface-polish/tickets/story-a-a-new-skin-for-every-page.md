@@ -60,4 +60,5 @@ Verify: Sign out — the new login greets you and the eye works; sign in — eve
 
 - Plan note: introduce the header as one component used by every signed-in page (there is no layouts/ directory today — each page renders its own chrome today); deleting per-page headers is part of this story.
 - UX open question OQ-UI-2 (favicon fringe on the removebg PNG) is checked here, not deferred: if the roundel halos at 32–64px, clean the PNG in `public/`.
-- Evidence: (fill at build — deploy commit, walkthrough notes).
+- Evidence: deploy merge 01fc8a6 (PR #19, opencode/ui-refresh); owner walkthrough on localhost, Dec 2026 review rounds; frozen matrix green unmodified on merged main (s1 23, s2 43, s3 27, e02-s1 38, e02-s4 17/21, e02-s5 43, e03-s1 52)
+- 2026-12-16 — **Accepted by the owner** ("okay i have accepted the E04 and i have merged the improvements-pass-1 PR"); status marked done.

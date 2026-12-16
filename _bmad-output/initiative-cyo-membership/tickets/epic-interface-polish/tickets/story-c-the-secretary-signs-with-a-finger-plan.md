@@ -3,7 +3,7 @@ title: 'Story 4.3 — The secretary signs with a finger'
 type: feature
 ticket: '3'
 created: '2026-12-14'
-status: built
+status: done
 baseline_revision: 'ecdbff1efa468f99ae05f6f5209452bae8850513'
 route: 'full'
 route_source: auto

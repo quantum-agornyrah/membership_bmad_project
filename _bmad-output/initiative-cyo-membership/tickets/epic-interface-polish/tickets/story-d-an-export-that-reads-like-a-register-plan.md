@@ -3,7 +3,7 @@ title: 'Story 4.4 — An export that reads like a register'
 type: feature
 ticket: '4'
 created: '2026-12-14'
-status: built
+status: done
 baseline_revision: 'c927810090e055a90acc177f179a724d85ccf0cf'
 route: 'full'
 route_source: auto
