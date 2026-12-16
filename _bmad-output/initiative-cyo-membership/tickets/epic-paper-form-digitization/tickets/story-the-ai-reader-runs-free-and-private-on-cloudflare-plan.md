@@ -118,10 +118,21 @@ Built 2026-12-15 at baseline `722f2dc` (vendor dispatch in `extractProposals`, `
 - (a) Owner decisions: DONE (Cloudflare free tier, no card, no-training — recorded in the 2.4 plan's Change Log).
 - (b) **Parish sign-off: GIVEN 2026-12-15** — the owner reports the parish priest gave the okay for the AI reader to process members' form photos (process-only: Cloudflare reads and returns text, keeps nothing, trains on nothing; the secretary still reviews every field before saving). Recorded as reported (verbal, relayed by the owner); exact words to be appended if supplied.
 - Deployed-site check (the owner, 2026-12-15): "discard check passed" — on the live Vercel site, discarding a scan took it off the pending list. Real-staff-on-real-site evidence toward Epic 02 acceptance.
-- (c) Live real-handwriting correction-rate check (<30%, OKR-1): **PENDING — next step.** Run on real drive forms (the sign-off now covers sending them); the digitize page's own rate line ("AI suggestions corrected X of Y fields (Z%)") is the measurement; <30% unlocks enablement.
+- (c) Live real-handwriting correction-rate check (<30%, OKR-1): **PASSED — 2026-12-16, 19.6%.** Batch run on the local app (`EXTRACTION_ENABLED=1 EXTRACTION_VENDOR=cloudflare`, owner's real CF creds from `.env`) against real drive forms; the owner worked them honestly (no cherry-picking, different hands). Corrections counted from `digitizations.corrections` (proposed-then-changed only, per the OKR counter-metric); AI-blank fields the secretary filled are reported separately and NOT in the rate:
+  | Form | Date | Proposed | Corrected | Rate |
+  |---|---|---|---|---|
+  | 554 (→member 367) | 12-15 | 16 | 5 | 31.3% |
+  | 555 (→368) | 12-16 | 15 | 0 | 0% |
+  | 556 (→369) | 12-16 | 20 | 0 | 0% |
+  | 557 (→370) | 12-16 | 19 | 7 | 36.8% |
+  | 559 (→371) | 12-16 | 22 | 6 | 27.3% |
+  | **Total** | | **92** | **18** | **19.6%** |
+  Missed (AI blank, secretary filled): 11 across the four 12-16 forms (2–3 each); zero proposed values cleared. Recurring corrected fields: `emergency_name` (all three corrected forms), `guardian_name` ×2, `dob` ×2, phone digits ×3. Pattern: neat handwriting → zero corrections; the rate concentrates in the hard forms, exactly the distribution the 30% rule assumes. **19.6% < 30% → gate (c) PASSED.**
 - (d) Merge + deploy: **DONE** — PR #15 merged to `main` 2026-12-15 (`71f9e55`); the reader stays OFF in production until `EXTRACTION_ENABLED=1` is set there.
 
 **Enablement runbook (only after (c) passes) — set these four in Vercel → Settings → Environment Variables:** `EXTRACTION_ENABLED=1`, `EXTRACTION_VENDOR=cloudflare`, `CF_ACCOUNT_ID`, `CF_API_TOKEN` (values from the owner's `.env`, never committed), then redeploy. Google path stays unused (`EXTRACTION_MODEL`/`GEMINI_API_KEY` not needed).
+
+**Gate status 2026-12-16: (a) ✓ · (b) ✓ · (c) ✓ (19.6%) · (d) ✓ — all gates clear; awaiting the four Vercel variables from the owner.**
 
 ## Plan Change Log
 

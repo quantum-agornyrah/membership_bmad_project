@@ -103,7 +103,9 @@ Run these against `https://<your-vercel-domain>` before handing over:
       filter, mixed) and record each time in the story ticket's Notes — the
       Good band is under 10 s each.
 - [ ] In the repo's **Actions** tab, run **Nightly database backup** once via
-      *Run workflow* and confirm the artifact downloads.
+      *Run workflow* and confirm the artifact downloads (it holds the text
+      registry only — `digitizations` data, including scans, is excluded by
+      design; see §4).
 
 Record the KR-1.1 timings and the KR-2.2 statement line in the story ticket's
 Notes section (they are acceptance evidence, not code).
@@ -115,6 +117,17 @@ in a `postgres:18-alpine` container (client version must match Neon's PG18
 server — a 17 client refuses the dump) and uploads the custom-format dump as a
 GitHub Actions **artifact with 90-day rolling retention** (frozen decision of
 2026-12-11; Google Drive remains a possible later addition).
+
+**What the dump does and does not carry (ADR-0003 amendment, 2026-12-11):**
+the dump **excludes the data of the `digitizations` table** (its schema still
+restores; the rows — including minors' form photographs in
+`digitizations.scan` — stay inside Neon only). The 90-day artifact therefore
+holds the text registry: names, phones, medical fields. Repository read
+access equals registry PII — the repo must stay private, and the workflow's
+`permissions:` pin, a confirmed scheduled run, and a restore rehearsal are
+tracked as improvements item 7. Verified 2026-12-15 against the local
+database: with the flag, the custom dump's table-of-contents drops exactly
+the `digitizations` TABLE DATA entry and keeps every other table's data.
 
 Setup:
 
@@ -129,7 +142,9 @@ Setup:
    `cyo-membership-backup-*` artifact, unzip it to get
    `cyo-membership-backup.dump`.
 2. Restore into a **fresh, empty** Neon database (a new project or branch)
-   **from the laptop**, with the Postgres 17 client tools installed locally.
+   **from the laptop**, with the Postgres **18** client tools installed
+   locally (the dump is PG18 output — a 17 client refuses to restore it; E01
+   retro R2).
    Do **not** run `npm run db:migrate` first: the dump carries the schema
    itself, and its `CREATE TABLE` statements would collide with a migrated
    database. One command, on the empty database:
@@ -140,6 +155,12 @@ Setup:
 
    `--no-privileges` drops the `GRANT`s to the old role names the dump
    carries, which would fail against a new Neon project's roles.
+
+   **Restore consequence (accepted, ADR-0003 amendment):** the dump carries
+   no `digitizations` rows, so a restored database has every member but no
+   scans — the pending queue is empty and "View scan" links on confirmed
+   members dangle until a form is re-photographed. The paper originals still
+   exist; that is the accepted loss behind the exclusion.
 3. Sign in as a secretary and open `/api/numbers/check` — the series and
    members should match the night of the dump.
 

@@ -141,8 +141,9 @@ adversarial review of the actual diff found, among other things:
   artifacts (90-day retention) — while the architecture claimed scans would
   never leave Neon. Decided the same day (ADR-0003 amendment, owner's call):
   backups **exclude the scans**; photos stay in Neon; in a disaster, members
-  can be relinked to rescans. *The workflow line itself was still open as of
-  2026-12-15 — it is item 1 on `docs/IMPROVEMENTS.md`.*
+  can be relinked to rescans. The workflow line itself shipped a few days
+  later (2026-12-15 — `docs/IMPROVEMENTS.md` item 1, verified by diffing two
+  dumps).
 - A 4 MB wire-size risk on the production database connection (measured later
   with real uploads).
 - Several smaller hardening items, all logged as action items (AI-E2-1…13).
@@ -219,8 +220,13 @@ PR #15 on 2026-12-15**.
 - **First real form through the Cloudflare reader:** 16 fields proposed, 5
   corrected by the secretary → **31% correction rate on one sample — a yellow
   light, not a verdict**. The member saved correctly (number assigned,
-  guardian name right). The batch of 4–9 real forms continues tomorrow;
-  under 30% → the reader goes live on the deployed site.
+  guardian name right).
+- **Batch complete (2026-12-16):** four more real forms worked honestly by
+  the owner (different hands, no cherry-picking). Totals: **18 corrected of
+  92 proposed = 19.6% — under the 30% line. Gate (c) PASSED.** Neat
+  handwriting read at 0% corrections; the rate concentrates in the hard
+  forms. All four enablement gates now clear; live enablement awaits the
+  four Vercel variables (runbook in the 2.5 plan).
 
 ## 4. What the app can do today (the full feature list)
 
@@ -233,7 +239,7 @@ PR #15 on 2026-12-15**.
 | **Online** | Public registration form; pending list; approve (assigns number, creates member) / reject (kept, re-approvable) |
 | **Export** | Full member list as a register-style PDF (parish header, roundel, ruled columns) |
 | **Identity** | The parish roundel everywhere: header, favicon, PDFs; the approved green design system |
-| **Ops** | Hosted on Vercel + Neon (free tiers); nightly pg_dump backups (the decided scan-exclusion is still awaiting its one-line workflow change — improvements item 1); deploy runbook in `docs/DEPLOYMENT.md` |
+| **Ops** | Hosted on Vercel + Neon (free tiers); nightly pg_dump backups (scans excluded by design — ADR-0003 amendment, shipped 2026-12-15); deploy runbook in `docs/DEPLOYMENT.md` |
 
 ## 5. The tests — what "verified" means in this project
 
@@ -350,7 +356,7 @@ its own.
 | Retrospectives run | 2 (E01, E02) — every finding triaged, nothing hand-waved |
 | Real-form timings recorded | 10 (KR-1.2: median 4:04 · KR-1.3: median 41s) |
 | KR-1.1 | Good (all 5 lookups under 10s) |
-| Live AI correction rate | 5/16 = 31% on the first real form — batch in progress |
+| Live AI correction rate | 18/92 = 19.6% across 5 real forms (12-15/16) — **under the 30% line, gate passed** |
 | Known open items | tracked, none hidden (see `docs/IMPROVEMENTS.md`) |
 
 ---
