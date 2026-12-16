@@ -59,4 +59,5 @@ Verify: Draw a signature approving a submission on a phone — it lands numbered
 - Risk note: the only medium-risk story in the epic because it touches accepted E02/E03 flows and the server-side requirement (`server/utils/validation.ts` rejects a missing declaration today; `members.declared_by text NOT NULL`, migration 0001). Guard: the five verify scripts, one changed assertion only.
 - Plan must settle OQ-UI-1 (storage shape) before coding — e.g. signature PNG (dataURL-captured canvas) stored as bytea like E02's scans precedent, new migration; `declared_by NOT NULL` satisfied by an auto-derived "signed by {secretary name}" the server writes. Keep it inside the story; escalate to a Winston seam only if the schema decision outgrows it.
 - `/join` server path: submissions already store the applicant's typed name; the declaration requirement simply leaves the public validation — no data deleted, nothing historical rewritten.
-- Evidence: (fill at build — migration id, deploy commit, phone signature run).
+- Evidence: deploy merge 01fc8a6 (PR #19); finger pad on the four secretary forms, /join declaration requirement removed; frozen matrix green on merged main (no migration)
+- 2026-12-16 — **Accepted by the owner** ("okay i have accepted the E04 and i have merged the improvements-pass-1 PR"); status marked done.

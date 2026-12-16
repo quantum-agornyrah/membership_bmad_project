@@ -56,4 +56,5 @@ Verify: Download the PDF — it reads like the mock's register page: repeating h
 
 - Human steps (hitl): the walkthrough and the courtesy re-times are recorded in this file's Notes exactly as the E01/E02/E03 runs were — real values, real devices, named runner. Re-times are courtesy checks that the refresh didn't slow the secretaries down; the formal KR evidence stays in the E02/E03 stories.
 - pdfkit is already the server-side generator; `public/cyo-logo.png` is the logo source (36pt header use is within the logo rule — white page underneath).
-- Evidence: (fill at build — deploy commit, walkthrough record, re-time values).
+- Evidence: deploy merge 01fc8a6 (PR #19); PDF = No./Name/Phone/Age/Guardian, bracketed phones, section groupings; owner reviewed the export on the localhost preview during the Dec 2026 rounds.
+- 2026-12-16 — **Accepted by the owner** ("okay i have accepted the E04 and i have merged the improvements-pass-1 PR"); status marked done.

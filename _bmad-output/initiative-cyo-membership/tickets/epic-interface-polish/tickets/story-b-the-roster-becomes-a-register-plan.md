@@ -3,7 +3,7 @@ title: 'Story 4.2 — The roster becomes a register'
 type: feature
 ticket: '2'
 created: '2026-12-14'
-status: built
+status: done
 baseline_revision: '4a592cc966ad783604b98b6e8f8c62889fb18360'
 route: 'full'
 route_source: auto
