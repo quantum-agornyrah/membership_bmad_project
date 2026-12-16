@@ -21,6 +21,11 @@ concurrency:
   group: nightly-backup
   cancel-in-progress: false
 
+# Least privilege (2026-12-16): the job only reads the NEON_DATABASE_URL
+# secret and uploads an artifact — it never touches repository contents.
+permissions:
+  contents: read
+
 jobs:
   backup:
     name: pg_dump → artifact

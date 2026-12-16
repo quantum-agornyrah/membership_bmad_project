@@ -65,6 +65,12 @@ Fix: fetch the stored row and merge the submitted values over it.
 **Why:** today only the fact that the UI *always* sends the full form
 prevents a bug from wiping a member's guardian or medical data. Any future
 caller (or a flaky form submission) hits this. Latent, not live.
+**BUILT 2026-12-16** — `PATCH /api/members/:id` now fetches the stored row
+inside the transaction and keeps the stored value for any of the 25 nullable
+columns the request omits (an explicit null/"" still clears it, as before).
+`activities` is deliberate in both directions: present (even `[]`) replaces
+the ticked set, absent leaves it untouched. Required fields (`full_name`,
+`section`, `declared_by`) still 400 when missing.
 
 ### 4. Number-integrity check can misreport *(tracked: E01 R7)* — S
 **What:** `/api/numbers/check` runs two statements without a shared lock, so
@@ -72,6 +78,11 @@ a member added between them makes the "zero gaps" proof lie; the gap query
 also has no upper bound.
 **Why:** this endpoint is the *evidence* for KR-2.2 ("numbers never reused or
 missing"). The evidence should be bulletproof.
+**BUILT 2026-12-16** — the series row is read `FOR SHARE` (the counterpart of
+the writer's `FOR UPDATE` in registry.ts), so a concurrent add waits for the
+check to finish; the missing-number scan is clamped to
+`LEAST(max, next-1)`, so holes beyond the series pointer are reported by the
+out-of-step clause, not double-reported as "missing numbers".
 
 ### 5. Confirmed-duplicate recovery on the digitize screen *(tracked: AI-E2-2)* — M
 **What:** when Confirm races a duplicate click, the 409 error should carry
@@ -86,6 +97,9 @@ body in the upload and extraction routes.
 **Why:** today an oversized upload is only discovered after the server has
 already spent memory reading it. The 5 MB rule should be enforced at the
 door, not in the room.
+**BUILT 2026-12-16** — `POST /api/digitizations` rejects a `content-length`
+above 4 MB plus 64 KB of multipart overhead *before* the body is buffered;
+smaller uploads still get the exact decoded-byte check with the same message.
 
 ## P2 — Operations
 
@@ -98,6 +112,10 @@ schedule has never fired, and GitHub *silently* disables schedules on repos
 idle 60 days. A backup you have never seen run on its own is a hope, not a
 backup. (A freshness alarm is the alternative: it tells you if a night is
 missed.)
+**PARTIAL 2026-12-16** — (b) done: the workflow is pinned to
+`permissions: contents: read`. (a) the first clean *scheduled* run lands
+2026-12-17 02:30 UTC (the scan exclusion shipped in PR #17, 2026-12-16);
+(c) the restore rehearsal remains.
 
 ### 8. Measure the production upload limit once and for all *(tracked: AI-E2-6)* — S
 **What:** upload a real ~2–4 MB photo to the *deployed* site (which uses the
@@ -116,6 +134,9 @@ is login-walled, so the login box is the front door.
 **What:** a tiny `GET /api/health` that checks the database and returns ok.
 **Why:** a free way for Vercel (or you) to tell "the app is up and can reach
 its database" without guessing from the UI.
+**BUILT 2026-12-16** — `GET /api/health` (public — the one deliberately
+ungated route, it reveals no data): a `SELECT 1` answers 200
+`{ok: true, db: 'up'}`, 503 when the database does not answer.
 
 ## P3 — Secretary comfort (the nice stuff)
 
@@ -132,6 +153,9 @@ a one-line warning stops it.
 **What:** let the search box also match CYO-0NNN.
 **Why:** "find me CYO-0142" is how a secretary speaks when someone quotes a
 number; today that requires remembering the child's name.
+**BUILT 2026-12-16** — the search box's `q` also matches a membership number
+as typed (`CYO-1234`, `cyo 1234`, `CYO0042`) against the `number` column; the
+required `cyo` prefix means phone-digit searches behave exactly as before.
 
 ### 13. Tighten the AI reader's prompt *(new — batch result in, no longer gate-blocking)* — S
 **What:** harden the extraction prompt against the failure patterns seen in
@@ -142,6 +166,11 @@ tick-box activities like "Marching/Drill".
 quality tuning, not a gate. The pattern data: `emergency_name` was the most
 corrected field (all three corrected forms), then `guardian_name`, `dob`, and
 phone digits — neat handwriting read at 0% corrections.
+**BUILT 2026-12-16** — three rules added to the shared prompt (both vendors
+share it): cursive names transcribed letter by letter with unreadable letters
+left blank; each phone field holds only the digits on its own line, never
+copied across lines; `emergency_name` is a different person from
+`guardian_name`, and a blank line stays blank.
 
 ### 14. See production errors without guessing *(new)* — S
 **What:** either the free tier of an error monitor (e.g. Sentry) or a
@@ -184,12 +213,17 @@ guardian phone number "changed somehow", you'd like to know by whom and when.
 
 ### Suggested order if you want them done
 
-Status 2026-12-15: **item 0 DONE** (owner ran the three migrations against
-production) · **item 1 DONE** (flag shipped + verified + docs synced).
+Status 2026-12-16: **item 0 DONE** (owner ran the three migrations against
+production) · **item 1 DONE** (flag shipped + verified + docs synced; first
+clean scheduled backup 2026-12-17) · **items 3, 4, 6, 10, 12, 13 BUILT**
+(branch `opencode/improvements-pass-1`, suites green, awaiting merge) ·
+**item 7 PARTIAL** (the `contents: read` pin shipped; scheduled-run proof and
+the restore rehearsal remain).
 
-1. **Tomorrow's session next** (it unblocks the most): batch correction
-   rate → enablement decision; E04 walkthrough + timings.
-2. **Items 3, 4, 9** — the three latent/security fixes, each small.
+1. **E04 acceptance session next** (it unblocks the most): the live-site
+   walkthrough + the two re-times; then merge the improvements branch.
+2. **Item 9** (login throttling) — the remaining latent/security fix; needs
+   a new migration, so it rides its own small branch.
 3. **Item 11** (duplicate warning) — the one live use-case that hurt this
    week.
 4. The rest as appetite allows; nothing in P4 is urgent.

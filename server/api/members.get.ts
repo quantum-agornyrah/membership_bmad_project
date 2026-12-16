@@ -21,8 +21,9 @@ const MAX_PAGE_SIZE = 100
  * search and filters, newest first. Gated (INV-5).
  *
  * Query params:
- * - `q`        case-insensitive part of full_name/preferred_name, or digits
- *              contained in the digit-normalized member/guardian phone.
+ * - `q`        case-insensitive part of full_name/preferred_name, digits
+ *              contained in the digit-normalized member/guardian phone, or a
+ *              membership number as typed (CYO-1234, cyo 1234, CYO0042).
  * - `section`  exact section match.
  * - `activity` member has that activity (EXISTS on member_activities).
  * - `status`   'active' (default, deleted_at IS NULL) | 'deleted' (IS NOT NULL).
@@ -82,14 +83,20 @@ export default defineEventHandler(async (event) => {
     const likeQ = q.replace(/[\\%_]/g, '\\$&')
     const name = param(`%${likeQ}%`)
     const digits = q.replace(/\D/g, '')
+    // 2026-12-16: a typed membership number (CYO-1234 / cyo 1234 / CYO0042,
+    // leading zeros optional) also matches the member's number column — the
+    // roster's natural key. The "cyo" prefix means it never fires on the
+    // phone-digit queries, which carry no prefix.
+    const numMatch = /^cyo[- ]?0*(\d{1,4})$/i.exec(q)
     if (digits !== '') {
       // Digit-normalized phone match: q's digits anywhere in either phone.
       // ::text keeps the operator unambiguous for the parameter ("~" is overloaded).
       const digitParam = param(digits)
+      const numberOr = numMatch ? ` OR number = ${param(numMatch[1])}::int` : ''
       where.push(
         `(full_name ILIKE ${name} OR preferred_name ILIKE ${name}
           OR regexp_replace(COALESCE(member_phone, ''), '\\D', '', 'g') ~ ${digitParam}::text
-          OR regexp_replace(COALESCE(guardian_phone, ''), '\\D', '', 'g') ~ ${digitParam}::text)`
+          OR regexp_replace(COALESCE(guardian_phone, ''), '\\D', '', 'g') ~ ${digitParam}::text${numberOr})`
       )
     } else {
       where.push(`(full_name ILIKE ${name} OR preferred_name ILIKE ${name})`)
