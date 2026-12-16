@@ -30,7 +30,8 @@ try {
     await sql`
       INSERT INTO secretaries (name, password_hash)
       VALUES (${name}, ${passwordHash})
-      ON CONFLICT (name) DO UPDATE SET password_hash = EXCLUDED.password_hash
+      ON CONFLICT (name) DO UPDATE SET
+        password_hash = EXCLUDED.password_hash
     `
     console.log(`seeded  secretary "${name}"`)
   }

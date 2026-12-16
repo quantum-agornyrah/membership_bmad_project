@@ -7,8 +7,9 @@ interface LoginBody {
 }
 
 /**
- * E01-REQ-11 / E01-REQ-16 — sign in with a secretary's name and password.
- * One generic error for both unknown user and wrong password (no user enumeration).
+ * E01-REQ-11 / E01-REQ-16 — sign in with the secretary's name; the password
+ * is checked against the stored hash. One generic error for an unknown
+ * account and for a wrong password (no user enumeration).
  */
 export default defineEventHandler(async (event) => {
   const body = ((await readBody<LoginBody>(event).catch(() => null)) ?? {}) as LoginBody
@@ -22,8 +23,8 @@ export default defineEventHandler(async (event) => {
     throw refuse()
   }
 
-  // Same-length dummy hash: verifying against it for unknown names keeps
-  // response timing from revealing whether the name exists.
+  // Same-length dummy hash: verifying against it for unknown accounts keeps
+  // response timing from revealing whether the account exists.
   const DUMMY_HASH = `${'0'.repeat(32)}:${'0'.repeat(128)}`
 
   const sql = db()

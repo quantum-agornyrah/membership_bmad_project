@@ -176,13 +176,27 @@ const fmtDateTime = (v: string | null | undefined): string =>
       </p>
 
       <template v-else>
+        <p class="back-line">
+          <NuxtLink class="back-link" to="/submissions">‹ Back to Submissions</NuxtLink>
+        </p>
         <div class="list-head">
           <div class="detail-head">
             <h1 class="page-title">Review registration</h1>
-            <span class="detail-number">Submission #{{ sub.id }}</span>
+            <span class="num-pill">#{{ sub.id }}</span>
+            <span
+              class="badge"
+              :class="
+                sub.status === 'approved'
+                  ? 'badge-active'
+                  : sub.status === 'rejected'
+                    ? 'badge-deleted'
+                    : 'badge-pending'
+              "
+            >
+              {{ sub.status === 'approved' ? 'Approved' : sub.status === 'rejected' ? 'Rejected' : 'Pending' }}
+            </span>
             <span class="detail-number">Submitted {{ fmtDateTime(sub.submitted_at) }}</span>
           </div>
-          <NuxtLink class="btn" to="/submissions">Back to submissions</NuxtLink>
         </div>
 
         <!-- Already approved: read-only pointer to the member it produced. -->

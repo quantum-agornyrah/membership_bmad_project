@@ -4,7 +4,7 @@
  * card over a quiet watermarked page (the roundel at 12%, decorative), the
  * roundel on a 64px white chip, a password eye that keeps the caret, the
  * parish line, the error above the button, and the motto as a card caption.
- * No green header bar; the sign-in behavior itself is untouched.
+ * No green header bar. Sign-in takes the secretary's name.
  */
 import { nextTick, ref } from 'vue'
 
@@ -72,9 +72,9 @@ async function submit() {
     <main class="login-main">
       <div class="login-card">
         <div class="login-head">
-          <span class="logo-chip"><img src="/cyo-logo.png" alt="CYO" width="52" height="52" /></span>
-          <h1 class="login-title">Secretary sign in</h1>
-          <p class="login-parish">St. John the Baptist Parish CYO</p>
+          <span class="logo-chip"><img src="/cyo-logo.png" alt="CYO" width="38" height="38" /></span>
+          <h1 class="login-title">CYO Membership</h1>
+          <p class="login-parish">Secretary sign-in</p>
         </div>
 
         <form @submit.prevent="submit">
@@ -84,6 +84,7 @@ async function submit() {
               id="login-name"
               v-model="name"
               type="text"
+              placeholder="e.g. Secretary Name"
               autocomplete="username"
               autofocus
               required
@@ -97,6 +98,7 @@ async function submit() {
                 ref="passwordInput"
                 v-model="password"
                 :type="showPassword ? 'text' : 'password'"
+                placeholder="Enter your password"
                 autocomplete="current-password"
                 required
               />

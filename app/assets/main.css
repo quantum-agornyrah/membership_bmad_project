@@ -1,8 +1,34 @@
-/* CYO Membership — UI system (Story 4.1 skin).
+/* CYO Membership — UI system (Story 4.1 skin, Stitch refresh Dec 2026).
  * Token discipline per DESIGN.md: Raw → Semantic → Component.
  * Every color, type and shape value in this file resolves to a token declared
  * in :root — no hex literal may appear outside the :root block.
  * Single column below ~720 px, no horizontal scroll. */
+
+/* Self-hosted fonts (SIL Open Font License, files in app/assets/fonts).
+ * The site never calls a third-party font CDN — privacy rule in DESIGN.md. */
+@font-face {
+  font-family: 'PT Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/pt-sans-latin-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'PT Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/pt-sans-latin-700.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Source Code Pro';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./fonts/source-code-pro-latin-600.woff2') format('woff2');
+}
 
 :root {
   /* ---------- Raw palette — the ONLY place hex literals live ---------- */
@@ -23,9 +49,10 @@
   --raw-flag-bg: #fff4e0;
   --raw-flag-line: #f2d9ad;
   --raw-flag-ink: #b26a00;
-  --raw-nav-idle: #cfe3d5;
+  --raw-nav-idle: #ffffffd9; /* white @ 85% — idle nav ink on green (mock) */
   --raw-on-green-line: #ffffffb3; /* white @ 70% — hairline on green */
   --raw-on-green-hover: #ffffff1f; /* white @ 12% — hover wash on green */
+  --raw-shadow: #1c2b2114; /* ink @ 8% — the one card elevation shadow (login) */
 
   /* ---------- Semantic colors (DESIGN.md names) ---------- */
   --primary: var(--raw-green);
@@ -51,9 +78,13 @@
   --nav-idle: var(--raw-nav-idle);
   --on-green-line: var(--raw-on-green-line);
   --on-green-hover: var(--raw-on-green-hover);
+  --shadow-card: 0 10px 30px var(--raw-shadow); /* login card (mock) */
 
-  /* ---------- Typography — system stack, no CDN fonts ---------- */
-  --font-body: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif;
+  /* ---------- Typography — self-hosted PT Sans (see @font-face above) ----------
+     No CDN fonts: the files ship with the app, so no request for a child's
+     page ever leaves our own server (DESIGN.md privacy rule). */
+  --font-body: 'PT Sans', 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif;
+  --font-mono: 'Source Code Pro', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --size-page-title: 20px;
   --size-section-title: 16px;
   --size-body: 15px;
@@ -138,7 +169,7 @@ a {
   height: 40px;
   flex: none;
   background: var(--card);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -160,9 +191,10 @@ a {
   display: flex;
   align-items: center;
   gap: 22px;
-  margin-left: auto;
-  font-size: 14px;
-  font-weight: 600;
+  /* mock: nav sits centered between the brand and the user area */
+  margin-inline: auto;
+  font-size: 13.5px;
+  font-weight: 700;
 }
 
 .app-nav a {
@@ -196,6 +228,17 @@ a {
   vertical-align: 1px;
 }
 
+/* Gold dot on the Birthdays nav item — wishes due today (owner ask). */
+.bd-dot {
+  display: inline-block;
+  margin-left: 5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  vertical-align: 1px;
+}
+
 .header-user {
   display: flex;
   align-items: center;
@@ -206,7 +249,7 @@ a {
 
 .header-user-name {
   color: var(--primary-foreground);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 /* ---------- Page heading (token type ramp) ---------- */
@@ -274,16 +317,21 @@ a {
 /* ---------- Buttons & links ---------- */
 
 .btn {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   padding: 8px 14px;
   font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 13.5px;
+  font-weight: 700;
   cursor: pointer;
   text-decoration: none;
   line-height: 1.3;
+  transition:
+    background-color 120ms ease-out,
+    border-color 120ms ease-out;
 }
 
 .btn-primary {
@@ -299,6 +347,9 @@ a {
   background: transparent;
   color: var(--primary-foreground);
   border-color: var(--on-green-line);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 12.5px;
 }
 
 .btn-ghost:hover {
@@ -360,6 +411,54 @@ a {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
   border-color: var(--ring);
+}
+
+/* Date field with the calendar icon (owner ask, Dec 2026): the icon opens
+   the browser's native month picker through the hidden input[type=date];
+   typing stays dd/mm/yyyy. */
+.date-field {
+  position: relative;
+}
+
+.date-field > input[type='text'] {
+  padding-right: 40px;
+}
+
+.date-cal-btn {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.date-cal-btn:hover {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+/* Picker source: kept rendered (showPicker needs a laid-out element) but
+   invisible. Three classes outspecify the shared .field input rules. */
+.field .date-field .picker-src {
+  position: absolute;
+  right: 4px;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .radio-row {
@@ -491,13 +590,17 @@ a {
 
 .list-title {
   min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 /* "23 members · newest first" — live count beside the title (E04-REQ-08). */
 .list-count {
-  margin: 2px 0 0;
+  margin: 0;
   font-size: 13.5px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--primary-deep);
   font-variant-numeric: tabular-nums;
 }
@@ -506,6 +609,7 @@ a {
 .roster-card {
   padding: 0;
   overflow: hidden;
+  border-radius: var(--radius-md);
 }
 
 .roster {
@@ -554,6 +658,7 @@ a {
 
 .row-link {
   color: var(--foreground);
+  font-weight: 700;
   text-decoration: none;
 }
 
@@ -571,26 +676,200 @@ a {
   width: 216px;
 }
 
+.col-status {
+  width: 96px;
+}
+
+.col-date {
+  width: 150px;
+}
+
+.col-guardian {
+  width: 200px;
+}
+
+/* ---------- Shared data-table pattern (Dec 2026 consistency pass) ----------
+   Members, Submissions and Birthdays all wear this one skin: tinted band
+   above the table, No. in a mono pill, bold name, section chip, quiet
+   tabular dates, guardian stacked name+phone, right-aligned action. */
+
+.table-band {
+  padding: 10px 14px;
+  background: var(--primary-soft);
+  color: var(--primary-deep);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Gold variant — celebrants today. */
+.table-band-gold {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.roster-date {
+  white-space: nowrap;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bold name where there is no row link to carry it (Birthdays). */
+.roster-name-static {
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+/* An id-less row (a submission not yet approved) shows a quiet dash. */
+.roster-dash {
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+.roster-guardian-name {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.roster-guardian-phone {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.roster-act {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.roster-status {
+  white-space: nowrap;
+}
+
 .col-chev {
   width: 34px;
 }
 
-/* CYO-NNNN soft pill (DESIGN.md data table). */
+/* CYO-NNNN soft pill in mono (DESIGN.md data table; mock chip-id-pill). */
 .num-pill {
   display: inline-block;
   background: var(--primary-soft);
-  border: 1px solid var(--border);
   color: var(--primary-deep);
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
   border-radius: 999px;
-  padding: 2px 10px;
+  padding: 3px 10px;
   white-space: nowrap;
 }
 
 .badge-section {
   background: var(--primary-soft);
   color: var(--primary-deep);
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
+}
+
+/* Roster Status column pills (mock badge-confirmed / badge-pending shapes —
+   bound to the REAL member model: Active, or Deleted). */
+.badge-active {
+  background: var(--primary-soft);
+  color: var(--primary-deep);
+  border: 1px solid transparent;
+}
+
+/* Queue Pending pill — the mock's solid gold badge. */
+.badge-pending {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border: 1px solid transparent;
+}
+
+/* ---------- Submissions queue (Stitch refresh: mock card-rows) ---------- */
+
+.queue-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.queue-row {
+  display: flex;
+  align-items: center;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 120ms ease-out;
+}
+
+.queue-row:hover {
+  border-color: var(--primary);
+}
+
+/* Pending rows carry the mock's green frame. */
+.queue-pending {
+  border-color: var(--primary);
+}
+
+.queue-line {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.queue-name {
+  font-weight: 700;
+}
+
+.queue-side {
+  display: flex;
+  align-items: center;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+.queue-guardian b {
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+.queue-phone {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+/* Digitize pending rows: the queue card plus its Discard button. */
+.pending-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pending-row .queue-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.queue-discard {
+  flex: none;
 }
 
 .roster-contact {
@@ -653,8 +932,8 @@ a {
 }
 
 .pg {
-  min-width: 44px;
-  height: 44px;
+  min-width: 34px;
+  height: 34px;
   display: inline-grid;
   place-items: center;
   background: var(--card);
@@ -662,9 +941,11 @@ a {
   border-radius: var(--radius-sm);
   color: var(--primary-deep);
   font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 13.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
+  transition: background-color 120ms ease-out;
 }
 
 .pg:hover:not([disabled]):not(.on) {
@@ -744,9 +1025,9 @@ a {
 .empty {
   color: var(--muted-foreground);
   background: var(--card);
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-md);
-  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 32px;
   text-align: center;
 }
 
@@ -778,6 +1059,70 @@ a {
   border: 1px solid var(--flag-line);
   border-radius: 4px;
   padding: 2px 8px;
+}
+
+/* "‹ Back to Members" — mock back-link above the detail head. */
+.back-line {
+  margin: 0 0 10px;
+}
+
+.back-link {
+  color: var(--muted-foreground);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: var(--primary-deep);
+}
+
+/* Contacts card — the mock's two icon boxes (member: quiet; guardian: tint). */
+.contact-boxes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.contact-box {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--background);
+  padding: 10px 12px;
+  min-width: 0;
+}
+
+.contact-box-alt {
+  background: var(--primary-soft);
+  border-color: transparent;
+}
+
+.contact-ic {
+  grid-row: 1 / 3;
+  color: var(--muted-foreground);
+}
+
+.contact-lab {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted-foreground);
+}
+
+.contact-val {
+  font-size: 14.5px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* "Registered 12 Mar 2026 · by Sister Agnes" — mock footer line. */
+.reg-note {
+  margin: 14px 2px 0;
+  font-size: var(--size-caption);
+  color: var(--muted-foreground);
 }
 
 dl.field-pairs {
@@ -813,53 +1158,148 @@ dl.field-pairs dd {
 
 .chip {
   background: var(--primary-soft);
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   color: var(--primary-deep);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 700;
   border-radius: 999px;
   padding: 3px 12px;
 }
 
-/* ---------- List toolbar (S2: search + filters) ---------- */
+/* ---------- List toolbar (Stitch refresh Dec 2026: search + pill chips) ---------- */
 
 .toolbar {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
-  gap: 10px 14px;
-  align-items: end;
+  display: flex;
+  align-items: center;
+  gap: 10px 12px;
+  flex-wrap: wrap;
+  border-radius: var(--radius-md);
   margin-bottom: 14px;
 }
 
-.toolbar .field {
-  min-width: 0;
+/* Search input with the magnifier inside its left edge (mock input-field-search).
+   Shrinks early so the chips and the action buttons stay on the SAME line. */
+.search-wrap {
+  position: relative;
+  flex: 1 1 200px;
+  min-width: 170px;
+  max-width: 400px;
 }
 
-.toolbar select,
-.toolbar input[type='search'] {
+.search-icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+
+.search-wrap input[type='search'] {
   width: 100%;
-  min-width: 0;
-  padding: 8px 10px;
+  padding: 8px 12px 8px 34px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 13.5px;
   background: var(--card);
   color: var(--foreground);
 }
 
-.toolbar select:focus,
-.toolbar input[type='search']:focus {
+.search-wrap input[type='search']:focus {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
   border-color: var(--ring);
 }
 
-.toolbar-actions {
-  grid-column: 1 / -1;
+.filter-chips {
   display: flex;
-  gap: 10px;
+  align-items: center;
+  gap: 8px;
   flex-wrap: wrap;
+}
+
+/* Pill-styled real <select> (mock chip-filter): the select stays a select —
+   ids f-section / f-activity / f-status are kept for the verify suites and
+   for screen readers. First option of each carries the "X: All" label. */
+.chip-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  padding: 5px 30px 5px 12px;
+  transition:
+    background-color 120ms ease-out,
+    border-color 120ms ease-out;
+}
+
+.chip-select:hover {
+  background: var(--primary-soft);
+}
+
+.chip-select.on {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+.chip-select select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--foreground);
+  cursor: pointer;
+  max-width: 15ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0;
+}
+
+.chip-select.on select {
+  color: var(--primary-deep);
+}
+
+.chip-select select:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+
+.chip-caret {
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: none;
+  margin-left: auto;
+}
+
+/* Visually hidden label text (kept for screen readers). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .btn-plain {
@@ -873,20 +1313,24 @@ dl.field-pairs dd {
 }
 
 .btn-danger {
-  background: var(--destructive);
-  color: var(--destructive-foreground);
+  background: var(--card);
+  border-color: var(--destructive-line);
+  color: var(--destructive);
 }
 
 .btn-danger:hover {
-  background: var(--destructive-deep);
+  background: var(--destructive-bg);
+  border-color: var(--destructive);
+  color: var(--destructive-deep);
 }
 
 .badge {
   grid-column: 1 / -1;
-  font-size: 12.5px;
-  font-weight: 600;
-  border-radius: 4px;
-  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  border-radius: 999px;
+  padding: 2px 12px;
   width: fit-content;
 }
 
@@ -973,15 +1417,17 @@ dl.field-pairs dd {
   overflow: hidden;
 }
 
-/* The roundel as a decorative watermark: 12% opacity, never interactive. */
+/* The roundel as a decorative watermark: sized well past the 420px card so
+   the ring shows all around it (owner ask, Dec 2026); low opacity, never
+   interactive. */
 .login-watermark {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: min(72vmin, 560px);
+  width: min(125vmin, 900px);
   height: auto;
-  opacity: 0.12;
+  opacity: 0.15;
   pointer-events: none;
   user-select: none;
 }
@@ -989,30 +1435,34 @@ dl.field-pairs dd {
 .login-main {
   position: relative;
   flex: 1;
-  padding: 0 16px 40px;
+  display: grid;
+  place-items: center;
+  padding: 16px 16px 40px;
 }
 
 .login-card {
   position: relative;
   width: 100%;
   max-width: 420px;
-  margin: 8vh auto 0;
+  margin: 0 auto;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 28px;
+  box-shadow: var(--shadow-card);
 }
 
 .login-card .logo-chip {
-  width: 64px;
-  height: 64px;
-  border-radius: 16px;
-  margin: 0 auto 12px;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  margin: 0 auto 10px;
 }
 
 .login-card .logo-chip img {
-  width: 52px;
-  height: 52px;
+  width: 38px;
+  height: 38px;
 }
 
 .login-head {
@@ -1045,10 +1495,13 @@ dl.field-pairs dd {
 .login-submit {
   width: 100%;
   margin-top: 6px;
+  justify-content: center;
 }
 
 .login-motto {
   margin: 16px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
   text-align: center;
   color: var(--muted-foreground);
   font-size: var(--size-caption);
@@ -1115,7 +1568,7 @@ dl.field-pairs dd {
 
   /* Nav drops to its own row under brand + user. */
   .app-nav {
-    margin-left: 0;
+    margin-inline: 0;
     order: 3;
     width: 100%;
     gap: 16px;
@@ -1132,8 +1585,13 @@ dl.field-pairs dd {
     grid-template-columns: 1fr;
   }
 
-  .toolbar {
+  .contact-boxes {
     grid-template-columns: 1fr;
+  }
+
+  .queue-side {
+    margin-left: 0;
+    width: 100%;
   }
 
   .member-row {
@@ -1146,14 +1604,20 @@ dl.field-pairs dd {
     text-align: left;
   }
 
-  /* E04-REQ-09 — roster rows become stacked cards: Number + Name primary
-     line, Contact + Section second. Same order, same pager; centered. */
+  /* E04-REQ-09 + Stitch refresh: roster rows become stacked cards exactly like
+     the mock — ID pill left, Status pill right, Name, Section pill, then the
+     Contact line under a divider. Same order, same pager. */
   .roster-card {
     background: none;
     border: none;
     border-radius: 0;
     padding: 0;
     overflow: visible;
+  }
+
+  .toolbar-actions {
+    margin-left: 0;
+    width: 100%;
   }
 
   .roster,
@@ -1165,14 +1629,14 @@ dl.field-pairs dd {
     display: none;
   }
 
+  /* One stacked-card behavior for ALL roster tables (Members, Submissions,
+     Birthdays): flex column — cells absent on a page simply take no space. */
   .roster-row {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas:
-      'num name'
-      'contact section';
-    gap: 4px 10px;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    column-gap: 10px;
+    row-gap: 6px;
     padding: 12px 14px;
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
@@ -1187,23 +1651,49 @@ dl.field-pairs dd {
     border: 0;
   }
 
+  /* num + status share the card top; name and section run full width;
+     guardian/date/contact flow under; the action sits bottom-right. */
   .roster-num {
-    grid-area: num;
+    order: 1;
+  }
+
+  .roster-status {
+    order: 2;
+    margin-left: auto;
   }
 
   .roster-name {
-    grid-area: name;
-  }
-
-  .roster-contact {
-    grid-area: contact;
-    margin-top: 6px;
+    order: 3;
+    flex: 1 1 100%;
+    white-space: normal;
   }
 
   .roster-section {
-    grid-area: section;
-    justify-self: end;
-    margin-top: 6px;
+    order: 4;
+    flex: 1 1 100%;
+  }
+
+  .roster-guardian {
+    order: 5;
+    flex: 1 1 100%;
+  }
+
+  .roster-date {
+    order: 6;
+    white-space: normal;
+  }
+
+  .roster-contact {
+    order: 7;
+    flex: 1 1 100%;
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  .roster-act {
+    order: 8;
+    margin-left: auto;
   }
 
   .roster-chev {
@@ -1227,9 +1717,38 @@ dl.field-pairs dd {
     margin-left: 0;
   }
 
+  /* 44px touch targets on the phone (EXPERIENCE.md). */
+  .pg {
+    min-width: 44px;
+    height: 44px;
+  }
+
   .login-card {
-    /* width:100% + auto margins: gutters come from .login-main's 16px padding, symmetric */
-    margin: 4vh auto 0;
+    /* gutters come from .login-main's 16px padding; the grid centers the card */
+    margin: 0 auto;
+  }
+}
+
+/* The mock's two-pane digitize review: sticky scan left, A–H form right. */
+.digit-split {
+  display: grid;
+  grid-template-columns: 400px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.scan-card {
+  position: sticky;
+  top: 14px;
+}
+
+@media (max-width: 1023px) {
+  .digit-split {
+    grid-template-columns: 1fr;
+  }
+
+  .scan-card {
+    position: static;
   }
 }
 

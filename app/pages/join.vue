@@ -43,6 +43,14 @@ async function onSubmit(payload: Record<string, unknown>) {
     }
   }
 }
+
+// "Register another person": fresh form (the component remounts empty).
+function registerAgain() {
+  submitted.value = false
+  honeypot.value = ''
+  error.value = ''
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
 </script>
 
 <template>
@@ -51,15 +59,41 @@ async function onSubmit(payload: Record<string, unknown>) {
     <AppHeader brand-only />
 
     <main class="container">
-      <h1 class="page-title">CYO Registration</h1>
+      <!-- Stitch refresh: mock title + explainer above the shared form. -->
+      <h1 class="page-title">Join CYO</h1>
+      <p class="form-note" style="margin: 0 0 14px">
+        Your submission is reviewed by the parish secretary — no account needed.
+      </p>
 
-      <!-- Receipt — the submission is in, a secretary decides next. -->
+      <!-- Receipt — the submission is in, a secretary decides next. Centered
+           card with a success badge (Dec 2026): wording covers members
+           registering themselves, not only parents registering a child. -->
       <template v-if="submitted">
-        <div class="login-card">
+        <div class="receipt">
+          <div class="receipt-badge" aria-hidden="true">
+            <svg
+              width="28"
+              height="28"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+          </div>
           <h2>Registration received</h2>
-          <p>
-            Thank you! Your registration has been received. <strong>A secretary will review it</strong>
-            and your child's membership number will be assigned after approval.
+          <p class="receipt-copy">
+            Thank you! Your registration has been received. <strong>A secretary will review it</strong> and a
+            membership number will be assigned after approval.
+          </p>
+          <div class="receipt-actions">
+            <button class="btn btn-primary" type="button" @click="registerAgain">Register another person</button>
+          </div>
+          <p class="receipt-note">
+            Members can register themselves too — every registration gets the same review.
           </p>
         </div>
       </template>
@@ -81,7 +115,7 @@ async function onSubmit(payload: Record<string, unknown>) {
           hide-section
           hide-declaration
           cancel-to="/join"
-          submit-label="Submit registration"
+          submit-label="Submit for review"
           @submit="onSubmit"
         />
       </template>
@@ -92,3 +126,59 @@ async function onSubmit(payload: Record<string, unknown>) {
     </footer>
   </div>
 </template>
+
+<style scoped>
+/* Success receipt — centered card on the page axis, soft-green check badge,
+   quiet note under the actions. Sits on the same skin as the login card. */
+.receipt {
+  width: 100%;
+  max-width: 520px;
+  margin: 40px auto 0;
+  padding: 34px 30px 26px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+
+.receipt-badge {
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 16px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+}
+
+.receipt h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  color: var(--primary-deep);
+}
+
+.receipt-copy {
+  margin: 0 auto;
+  max-width: 42ch;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--foreground);
+}
+
+.receipt-actions {
+  margin-top: 22px;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.receipt-note {
+  margin: 16px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--muted-foreground);
+}
+</style>

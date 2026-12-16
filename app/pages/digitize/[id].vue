@@ -110,12 +110,17 @@ if (wantsExtract.value) {
       </p>
 
       <template v-else>
+        <p class="back-line">
+          <NuxtLink class="back-link" to="/digitize">‹ Back to Digitize</NuxtLink>
+        </p>
         <div class="list-head">
           <div class="detail-head">
             <h1 class="page-title">Review digitized form</h1>
-            <span class="detail-number">Upload #{{ dig.id }}</span>
+            <span class="num-pill">#{{ dig.id }}</span>
+            <span class="badge" :class="dig.confirmed ? 'badge-active' : 'badge-pending'">
+              {{ dig.confirmed ? 'Confirmed' : 'Awaiting review' }}
+            </span>
           </div>
-          <NuxtLink class="btn" to="/digitize">Back to digitize</NuxtLink>
         </div>
 
         <!-- Already confirmed: read-only pointer to the member it produced. -->
@@ -131,42 +136,52 @@ if (wantsExtract.value) {
         <template v-else>
           <p v-if="error_" class="form-error" role="alert">{{ error_ }}</p>
 
-          <!-- E02-REQ-07 — the scan, served by the authenticated scan route. -->
-          <section class="card">
-            <h3 class="section-title">Original photo</h3>
-            <img class="scan-preview" :src="`/api/digitizations/${dig.id}/scan`" alt="Photographed paper registration form" />
-          </section>
+          <!-- Stitch refresh: the mock's two-pane review — sticky scan left,
+               the A–H form right; stacks below the desktop width. -->
+          <div class="digit-split">
+            <!-- E02-REQ-07 — the scan, served by the authenticated scan route. -->
+            <section class="card scan-card">
+              <h3 class="section-title">Photographed paper form</h3>
+              <img
+                class="scan-preview"
+                :src="`/api/digitizations/${dig.id}/scan`"
+                alt="Photographed paper registration form"
+              />
+            </section>
 
-          <!-- Story 2.4 — AI reader strip, above the form. Manual entry is
-               never blocked: every state except 'reading' shows the form. -->
-          <div v-if="extractNote === 'reading'" class="banner ai-strip-reading" role="status">
-            <span>The AI reader is reading the photo…</span>
-            <span class="skel" aria-hidden="true"></span>
-          </div>
-          <p v-else-if="proposals" class="banner banner-success" role="status">
-            The AI reader filled in what it could — please check every field before confirming.
-          </p>
-          <p v-else-if="extractNote === 'setup'" class="banner banner-error" role="status">
-            AI reader is not set up — please type the fields.
-          </p>
-          <p v-else-if="extractNote === 'capped'" class="banner banner-error" role="status">
-            Today's AI reading limit is reached — type the fields.
-          </p>
-          <div v-else-if="extractNote === 'failed'" class="banner banner-error" role="status">
-            <span>AI could not read this photo — type the fields.</span>
-            <button class="btn btn-plain" type="button" @click="runExtract">Try again</button>
-          </div>
+            <div>
+              <!-- Story 2.4 — AI reader strip, above the form. Manual entry is
+                   never blocked: every state except 'reading' shows the form. -->
+              <div v-if="extractNote === 'reading'" class="banner ai-strip-reading" role="status">
+                <span>The AI reader is reading the photo…</span>
+                <span class="skel" aria-hidden="true"></span>
+              </div>
+              <p v-else-if="proposals" class="banner banner-success" role="status">
+                ✦ The AI reader filled in what it could — please check each field before confirming.
+              </p>
+              <p v-else-if="extractNote === 'setup'" class="banner banner-error" role="status">
+                AI reader is not set up — please type the fields.
+              </p>
+              <p v-else-if="extractNote === 'capped'" class="banner banner-error" role="status">
+                Today's AI reading limit is reached — type the fields.
+              </p>
+              <div v-else-if="extractNote === 'failed'" class="banner banner-error" role="status">
+                <span>AI could not read this photo — type the fields.</span>
+                <button class="btn btn-plain" type="button" @click="runExtract">Try again</button>
+              </div>
 
-          <!-- E02-REQ-03 / E02-REQ-04 — every field editable, the same
-               MemberForm the "New member" page uses; story 2.4 seeds it with
-               the proposals once the reader settles (blank without them). -->
-          <MemberForm
-            v-if="!busyGate"
-            ref="formRef"
-            :initial="proposals"
-            submit-label="Confirm digitization"
-            @submit="onSubmit"
-          />
+              <!-- E02-REQ-03 / E02-REQ-04 — every field editable, the same
+                   MemberForm the "New member" page uses; story 2.4 seeds it with
+                   the proposals once the reader settles (blank without them). -->
+              <MemberForm
+                v-if="!busyGate"
+                ref="formRef"
+                :initial="proposals"
+                submit-label="Confirm digitization"
+                @submit="onSubmit"
+              />
+            </div>
+          </div>
         </template>
       </template>
     </main>

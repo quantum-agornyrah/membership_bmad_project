@@ -106,15 +106,37 @@ const fmtDateTime = (v: string | null | undefined): string =>
       </p>
 
       <template v-else>
+        <p class="back-line">
+          <NuxtLink class="back-link" to="/">‹ Back to Members</NuxtLink>
+        </p>
         <div class="list-head">
           <div class="detail-head">
             <h1 class="page-title">{{ m.full_name }}</h1>
-            <span class="detail-number">{{ m.displayNumber }}</span>
+            <span class="num-pill">{{ m.displayNumber }}</span>
+            <span class="badge badge-section">{{ m.section }}</span>
+            <span class="badge" :class="m.deleted ? 'badge-deleted' : 'badge-active'">
+              {{ m.deleted ? 'Deleted' : 'Active' }}
+            </span>
             <span v-if="m.missingContact" class="detail-flag">No usable contact</span>
           </div>
           <div class="detail-actions">
             <!-- Deleted members are read-only: view + Restore only (no Edit). -->
-            <NuxtLink v-if="!m.deleted" class="btn" :to="`/members/${m.id}/edit`">Edit</NuxtLink>
+            <NuxtLink v-if="!m.deleted" class="btn btn-plain" :to="`/members/${m.id}/edit`">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+              </svg>
+              Edit
+            </NuxtLink>
             <button
               v-if="!m.deleted"
               class="btn btn-danger"
@@ -122,6 +144,19 @@ const fmtDateTime = (v: string | null | undefined): string =>
               :disabled="actionBusy"
               @click="removeMember"
             >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+              </svg>
               Delete
             </button>
             <button
@@ -133,12 +168,61 @@ const fmtDateTime = (v: string | null | undefined): string =>
             >
               Restore
             </button>
-            <NuxtLink class="btn btn-primary" to="/">Back to list</NuxtLink>
           </div>
         </div>
 
         <p v-if="m.deleted" class="banner banner-deleted">This member is deleted — restore them to make changes.</p>
         <p v-if="actionError" class="form-error" role="alert">{{ actionError }}</p>
+
+        <!-- Contacts — mock's icon boxes (member quiet, guardian tinted). -->
+        <section class="card">
+          <h3 class="section-title">Contacts</h3>
+          <div class="contact-boxes">
+            <div class="contact-box">
+              <svg
+                class="contact-ic"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.45c.9.34 1.84.57 2.8.7A2 2 0 0 1 22 16.9Z"
+                />
+              </svg>
+              <span class="contact-lab">Member phone</span>
+              <span class="contact-val">{{ orDash(m.member_phone) }}</span>
+            </div>
+            <div class="contact-box contact-box-alt">
+              <svg
+                class="contact-ic"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="9" cy="8" r="3.5" />
+                <path d="M2.5 20c.8-3.4 3.4-5.5 6.5-5.5s5.7 2.1 6.5 5.5" />
+                <circle cx="17.5" cy="9.5" r="2.5" />
+                <path d="M16 14.7c2.8.2 4.8 2.1 5.5 4.8" />
+              </svg>
+              <span class="contact-lab">
+                Guardian phone<template v-if="m.guardian_name"> ({{ m.guardian_name }})</template>
+              </span>
+              <span class="contact-val">{{ orDash(m.guardian_phone) }}</span>
+            </div>
+          </div>
+        </section>
 
         <!-- A. Member's Information -->
         <section class="card">
@@ -272,8 +356,9 @@ const fmtDateTime = (v: string | null | undefined): string =>
           <NuxtLink class="btn btn-plain" :to="`/submissions/${m.submissionId}`">View submission</NuxtLink>
         </section>
 
-        <p class="form-note">
-          Form No. {{ m.displayNumber }} · Date of registration {{ orDash(fmtDateTime(m.created_at)) }}
+        <p class="reg-note">
+          Registered {{ orDash(fmtDateTime(m.created_at)) }} · by {{ orDash(m.declared_by) }}
+          · Form No. {{ m.displayNumber }}
         </p>
       </template>
     </main>

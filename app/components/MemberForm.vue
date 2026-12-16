@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive } from 'vue'
+import type { Ref } from 'vue'
 
 const SECTIONS = [
   'Infant Jesus (6–11)',
@@ -126,6 +127,127 @@ if (props.initial) {
   Object.assign(form, seed)
 }
 
+/* dd/mm/yyyy date entry (owner ask, Dec 2026): secretary and public users
+   fill paper forms as 14/05/2012, so both date fields take that shape and
+   auto-slash while typing. The payload and the database keep the ISO
+   (yyyy-mm-dd) strings the server has always stored — only the input
+   presentation changes. A valid date of birth also fills Age automatically
+   (the field stays editable for manual corrections). */
+function dmyToIso(d: string): string | null {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(d.trim())
+  if (!m) return null
+  const dd = Number(m[1])
+  const mm = Number(m[2])
+  const yyyy = Number(m[3])
+  if (yyyy < 1900 || yyyy > new Date().getFullYear()) return null
+  const t = new Date(Date.UTC(yyyy, mm - 1, dd))
+  if (t.getUTCFullYear() !== yyyy || t.getUTCMonth() !== mm - 1 || t.getUTCDate() !== dd) return null
+  return `${yyyy}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`
+}
+
+const isoToDmy = (iso: string): string => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '')
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : ''
+}
+
+function ageFromIso(iso: string): number | null {
+  const b = new Date(`${iso}T00:00:00Z`)
+  if (Number.isNaN(b.getTime())) return null
+  const now = new Date()
+  let a = now.getUTCFullYear() - b.getUTCFullYear()
+  const dm = now.getUTCMonth() - b.getUTCMonth()
+  if (dm < 0 || (dm === 0 && now.getUTCDate() < b.getUTCDate())) a -= 1
+  return a >= 0 ? a : null
+}
+
+// Keeps the typed text, inserts the slashes, and pushes a complete valid
+// date into the ISO slot (empty text clears it; half-typed text keeps the
+// last value out — the submit validator refuses unfinished dates).
+function applyDmyInput(ev: Event, text: Ref<string>, apply: (iso: string) => void) {
+  const el = ev.target as HTMLInputElement
+  const digits = el.value.replace(/\D/g, '').slice(0, 8)
+  const t =
+    digits.length > 4
+      ? `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`
+      : digits.length > 2
+        ? `${digits.slice(0, 2)}/${digits.slice(2)}`
+        : digits
+  text.value = t
+  el.value = t
+  if (t === '') apply('')
+  else {
+    const iso = dmyToIso(t)
+    if (iso !== null) apply(iso)
+  }
+}
+
+const dobText = ref(isoToDmy(form.dob))
+const declText = ref(isoToDmy(form.declaration_date))
+
+function onDobInput(ev: Event) {
+  applyDmyInput(ev, dobText, (iso) => {
+    form.dob = iso
+    if (iso) {
+      const a = ageFromIso(iso)
+      if (a !== null) form.age = String(a)
+    }
+  })
+}
+
+function onDeclInput(ev: Event) {
+  applyDmyInput(ev, declText, (iso) => {
+    form.declaration_date = iso
+  })
+}
+
+/* Calendar icon (owner ask, Dec 2026): a button inside each date field opens
+   the browser's NATIVE month picker through a hidden <input type="date">.
+   The picked date flows back into the dd/mm/yyyy text (and the age
+   auto-fill) exactly as typed input does. showPicker() is guarded: browsers
+   without it simply render no button, so typing stays the fallback. */
+const supportsPicker = ref(false)
+const dobPicker = ref<HTMLInputElement | null>(null)
+const declPicker = ref<HTMLInputElement | null>(null)
+
+onMounted(() => {
+  try {
+    const probe = document.createElement('input')
+    probe.type = 'date'
+    supportsPicker.value = typeof probe.showPicker === 'function'
+  } catch {
+    supportsPicker.value = false
+  }
+})
+
+// Opens the picker on the already-filled date, so it shows the right month.
+function openPicker(el: HTMLInputElement | null, iso: string): void {
+  if (!el) return
+  try {
+    if (iso) el.value = iso
+    el.showPicker()
+  } catch {
+    /* needs a user gesture or was blocked — the text field still works */
+  }
+}
+
+const todayIso = new Date().toISOString().slice(0, 10)
+
+function onDobPick(ev: Event) {
+  const iso = (ev.target as HTMLInputElement).value
+  dobText.value = isoToDmy(iso)
+  form.dob = iso
+  if (iso) {
+    const a = ageFromIso(iso)
+    if (a !== null) form.age = String(a)
+  }
+}
+
+function onDeclPick(ev: Event) {
+  const iso = (ev.target as HTMLInputElement).value
+  declText.value = isoToDmy(iso)
+  form.declaration_date = iso
+}
+
 const errors = reactive<Record<string, string>>({})
 const busy = ref(false)
 
@@ -219,6 +341,13 @@ function submit() {
   if (form.age.trim() !== '' && (!Number.isInteger(Number(form.age)) || Number(form.age) <= 0)) {
     e.age = 'Age must be a whole number.'
   }
+  // Half-typed dates must never slide through as blank (owner dd/mm/yyyy ask).
+  if (dobText.value.trim() !== '' && dmyToIso(dobText.value) === null) {
+    e.dob = 'Enter a real date of birth in dd/mm/yyyy, e.g. 14/05/2012.'
+  }
+  if (declText.value.trim() !== '' && dmyToIso(declText.value) === null) {
+    e.declaration_date = 'Enter the date in dd/mm/yyyy, e.g. 16/12/2026.'
+  }
   if (otherChecked.value && !form.other_text.trim()) {
     e.other_text = 'Enter what the member is interested in.'
   }
@@ -285,8 +414,51 @@ defineExpose({
         </div>
         <div class="field">
           <label for="f-dob">Date of birth</label>
-          <input id="f-dob" v-model="form.dob" type="date" />
+          <div class="date-field">
+            <input
+              id="f-dob"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="dd/mm/yyyy"
+              :value="dobText"
+              @input="onDobInput"
+            />
+            <template v-if="supportsPicker">
+              <input
+                ref="dobPicker"
+                type="date"
+                class="picker-src"
+                tabindex="-1"
+                aria-hidden="true"
+                min="1900-01-01"
+                :max="todayIso"
+                @change="onDobPick"
+              />
+              <button
+                class="date-cal-btn"
+                type="button"
+                aria-label="Choose date of birth from a calendar"
+                @click="openPicker(dobPicker, dmyToIso(dobText) ?? '')"
+              >
+                <!-- lucide calendar -->
+                <svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="4.5" width="18" height="17" rx="2.5" />
+                  <path d="M8 2.5v4M16 2.5v4M3 9.5h18" />
+                </svg>
+              </button>
+            </template>
+          </div>
           <span v-if="errors.dob" class="hint field-error">{{ errors.dob }}</span>
+          <span v-else class="hint">dd/mm/yyyy, e.g. 14/05/2012 — Age fills in automatically.</span>
         </div>
         <div class="field">
           <label for="f-age">Age</label>
@@ -304,6 +476,7 @@ defineExpose({
             @input="form.age = ($event.target as HTMLInputElement).value"
           />
           <span v-if="errors.age" class="hint field-error">{{ errors.age }}</span>
+          <span v-else class="hint">From the date of birth — correct it if needed.</span>
         </div>
         <div class="field">
           <label>Gender</label>
@@ -498,8 +671,52 @@ defineExpose({
         </div>
         <div class="field">
           <label for="f-decl-date">Date</label>
-          <input id="f-decl-date" v-model="form.declaration_date" type="date" />
-          <span v-if="errors.declaration_date" class="hint field-error">{{ errors.declaration_date }}</span>
+          <div class="date-field">
+            <input
+              id="f-decl-date"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="dd/mm/yyyy"
+              :value="declText"
+              @input="onDeclInput"
+            />
+            <template v-if="supportsPicker">
+              <input
+                ref="declPicker"
+                type="date"
+                class="picker-src"
+                tabindex="-1"
+                aria-hidden="true"
+                :max="todayIso"
+                @change="onDeclPick"
+              />
+              <button
+                class="date-cal-btn"
+                type="button"
+                aria-label="Choose declaration date from a calendar"
+                @click="openPicker(declPicker, dmyToIso(declText) ?? '')"
+              >
+                <!-- lucide calendar -->
+                <svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="4.5" width="18" height="17" rx="2.5" />
+                  <path d="M8 2.5v4M16 2.5v4M3 9.5h18" />
+                </svg>
+              </button>
+            </template>
+          </div>
+          <span v-if="errors.declaration_date" class="hint field-error">
+            {{ errors.declaration_date }}
+          </span>
+          <span v-else class="hint">dd/mm/yyyy, e.g. 16/12/2026.</span>
         </div>
       </div>
     </section>

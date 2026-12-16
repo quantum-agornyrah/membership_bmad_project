@@ -20,15 +20,19 @@ interface NavItem {
   has: (path: string) => boolean
   /** Show the gold pending-count chip on this item. */
   badge?: boolean
+  /** Show a gold dot when birthday wishes are due today. */
+  dot?: boolean
 }
 
 const NAV: NavItem[] = [
   { label: 'Members', to: '/', has: (p) => p === '/' || p.startsWith('/members') },
   { label: 'Digitize', to: '/digitize', has: (p) => p.startsWith('/digitize') },
-  { label: 'Submissions', to: '/submissions', has: (p) => p.startsWith('/submissions'), badge: true }
+  { label: 'Submissions', to: '/submissions', has: (p) => p.startsWith('/submissions'), badge: true },
+  { label: 'Birthdays', to: '/birthdays', has: (p) => p.startsWith('/birthdays'), dot: true }
 ]
 
 const { pendingCount, refresh } = usePendingCount({ enabled: !props.brandOnly })
+const birthdaysToday = useBirthdaysToday({ enabled: !props.brandOnly })
 
 if (!props.brandOnly) {
   // The component remounts per page, but the keyed useFetch cache is
@@ -68,13 +72,36 @@ async function signOut() {
             aria-live="polite"
             title="Registrations waiting for review"
             >{{ pendingCount }}</span
+          ><span
+            v-if="item.dot && birthdaysToday > 0"
+            class="bd-dot"
+            aria-live="polite"
+            :title="`${birthdaysToday} birthday wishes due today`"
+            aria-label="Birthday wishes due today"
+          ></span
           ></NuxtLink
         >
       </nav>
 
       <div v-if="!brandOnly" class="header-user">
         <span class="header-user-name">{{ auth.user?.name }}</span>
-        <button class="btn btn-ghost" type="button" @click="signOut">Sign out</button>
+        <button class="btn btn-ghost" type="button" @click="signOut">
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <path d="m16 17 5-5-5-5M21 12H9" />
+          </svg>
+          Sign out
+        </button>
       </div>
     </div>
   </header>
