@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
- * Birthdays (owner ask, Dec 2026) — the wish register in the roster's table
- * skin: No. · Name · Section · Birthday date · Flyer (the owner trimmed the
- * row down to columns and a single action). Today's celebrants lead in a
- * gold-banded table; the next 30 days follow; the rest of the year opens on
+ * Birthdays (owner ask, Dec 2026) — the wish register in the shared
+ * data-table pattern (Dec 2026 consistency pass): band, No. pill, name,
+ * section chip and date columns exactly as the Members and Submissions
+ * tables wear them, with one Flyer action per row. Today's celebrants lead
+ * under a gold band; the next 30 days follow; the rest of the year opens on
  * demand. Data comes from the gated /api/birthdays register.
  */
 interface BirthdayItem {
@@ -101,24 +102,27 @@ async function downloadFlyer(i: BirthdayItem): Promise<void> {
       <template v-else>
         <!-- Due today — wish them before the day passes. -->
         <section v-if="bd.today.length" class="card roster-card bd-card">
-          <div class="bd-band bd-band-today">🎉 Celebrating today</div>
-          <table class="roster bd-table">
+          <div class="table-band table-band-gold">🎉 Celebrating today</div>
+          <table class="roster">
             <thead>
               <tr>
-                <th scope="col">No.</th>
+                <th scope="col" class="col-num">No.</th>
                 <th scope="col">Name</th>
-                <th scope="col" class="bd-col-section">Section</th>
-                <th scope="col" class="bd-col-date">Birthday date</th>
-                <th scope="col" class="bd-col-act"><span class="sr-only">Actions</span></th>
+                <th scope="col" class="col-section">Section</th>
+                <th scope="col" class="col-status">Birthday date</th>
+                <th scope="col" class="col-chev"><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="i in bd.today" :key="`t-${i.id}`" class="bd-row">
-                <td class="bd-no">CYO-{{ String(i.number).padStart(4, '0') }}</td>
-                <td class="bd-name">{{ i.full_name }}</td>
-                <td class="bd-section">{{ i.section || '—' }}</td>
-                <td class="bd-date"><b class="bd-today-word">Today!</b> · {{ dayName(i.next_on) }}</td>
-                <td class="bd-act">
+              <tr v-for="i in bd.today" :key="`t-${i.id}`" class="roster-row">
+                <td class="roster-num"><span class="num-pill">CYO-{{ String(i.number).padStart(4, '0') }}</span></td>
+                <td class="roster-name"><span class="roster-name-static">{{ i.full_name }}</span></td>
+                <td class="roster-section">
+                  <span v-if="i.section" class="badge badge-section">{{ i.section }}</span>
+                  <span v-else class="roster-dash">—</span>
+                </td>
+                <td class="roster-status"><b class="bd-today-word">Today!</b> · {{ dayName(i.next_on) }}</td>
+                <td class="roster-act">
                   <button class="btn btn-primary btn-sm" type="button" :disabled="busy === i.id" @click="downloadFlyer(i)">
                     {{ busy === i.id ? 'Drawing…' : 'Flyer' }}
                   </button>
@@ -130,24 +134,27 @@ async function downloadFlyer(i: BirthdayItem): Promise<void> {
 
         <!-- Coming up within the month. -->
         <section v-if="bd.upcoming.length" class="card roster-card bd-card">
-          <div class="bd-band">Coming up (30 days)</div>
-          <table class="roster bd-table">
+          <div class="table-band">Coming up (30 days)</div>
+          <table class="roster">
             <thead>
               <tr>
-                <th scope="col">No.</th>
+                <th scope="col" class="col-num">No.</th>
                 <th scope="col">Name</th>
-                <th scope="col" class="bd-col-section">Section</th>
-                <th scope="col" class="bd-col-date">Birthday date</th>
-                <th scope="col" class="bd-col-act"><span class="sr-only">Actions</span></th>
+                <th scope="col" class="col-section">Section</th>
+                <th scope="col" class="col-date">Birthday date</th>
+                <th scope="col" class="col-chev"><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="i in bd.upcoming" :key="`u-${i.id}`" class="bd-row">
-                <td class="bd-no">CYO-{{ String(i.number).padStart(4, '0') }}</td>
-                <td class="bd-name">{{ i.full_name }}</td>
-                <td class="bd-section">{{ i.section || '—' }}</td>
-                <td class="bd-date">{{ birthdayCell(i) }}</td>
-                <td class="bd-act">
+              <tr v-for="i in bd.upcoming" :key="`u-${i.id}`" class="roster-row">
+                <td class="roster-num"><span class="num-pill">CYO-{{ String(i.number).padStart(4, '0') }}</span></td>
+                <td class="roster-name"><span class="roster-name-static">{{ i.full_name }}</span></td>
+                <td class="roster-section">
+                  <span v-if="i.section" class="badge badge-section">{{ i.section }}</span>
+                  <span v-else class="roster-dash">—</span>
+                </td>
+                <td class="roster-date">{{ birthdayCell(i) }}</td>
+                <td class="roster-act">
                   <button class="btn btn-plain btn-sm" type="button" :disabled="busy === i.id" @click="downloadFlyer(i)">
                     {{ busy === i.id ? 'Drawing…' : 'Flyer' }}
                   </button>
@@ -164,24 +171,27 @@ async function downloadFlyer(i: BirthdayItem): Promise<void> {
         </p>
 
         <section v-if="showAll && bd.later.length" class="card roster-card bd-card">
-          <div class="bd-band">Later in the year</div>
-          <table class="roster bd-table">
+          <div class="table-band">Later in the year</div>
+          <table class="roster">
             <thead>
               <tr>
-                <th scope="col">No.</th>
+                <th scope="col" class="col-num">No.</th>
                 <th scope="col">Name</th>
-                <th scope="col" class="bd-col-section">Section</th>
-                <th scope="col" class="bd-col-date">Birthday date</th>
-                <th scope="col" class="bd-col-act"><span class="sr-only">Actions</span></th>
+                <th scope="col" class="col-section">Section</th>
+                <th scope="col" class="col-date">Birthday date</th>
+                <th scope="col" class="col-chev"><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="i in bd.later" :key="`l-${i.id}`" class="bd-row">
-                <td class="bd-no">CYO-{{ String(i.number).padStart(4, '0') }}</td>
-                <td class="bd-name">{{ i.full_name }}</td>
-                <td class="bd-section">{{ i.section || '—' }}</td>
-                <td class="bd-date">{{ dayName(i.next_on) }}</td>
-                <td class="bd-act">
+              <tr v-for="i in bd.later" :key="`l-${i.id}`" class="roster-row">
+                <td class="roster-num"><span class="num-pill">CYO-{{ String(i.number).padStart(4, '0') }}</span></td>
+                <td class="roster-name"><span class="roster-name-static">{{ i.full_name }}</span></td>
+                <td class="roster-section">
+                  <span v-if="i.section" class="badge badge-section">{{ i.section }}</span>
+                  <span v-else class="roster-dash">—</span>
+                </td>
+                <td class="roster-date">{{ dayName(i.next_on) }}</td>
+                <td class="roster-act">
                   <button class="btn btn-plain btn-sm" type="button" :disabled="busy === i.id" @click="downloadFlyer(i)">
                     {{ busy === i.id ? 'Drawing…' : 'Flyer' }}
                   </button>
@@ -200,73 +210,18 @@ async function downloadFlyer(i: BirthdayItem): Promise<void> {
 </template>
 
 <style scoped>
-.bd-note {
-  margin: 0 0 12px;
-}
-
+/* Only page-specific crumbs remain — the table skin, bands, cells and the
+   phone card stack all come from the shared pattern in main.css. */
 .bd-card {
   margin-top: 14px;
 }
 
-.bd-band {
-  padding: 10px 14px;
-  background: var(--primary-soft);
-  color: var(--primary-deep);
-  font-size: 12.5px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  border-bottom: 1px solid var(--border);
-}
-
-.bd-band-today {
-  background: var(--accent);
-  color: var(--accent-foreground);
-}
-
-.bd-col-section {
-  width: 220px;
-}
-
-.bd-col-date {
-  width: 180px;
-}
-
-.bd-col-act {
-  width: 96px;
-}
-
-.bd-no {
-  white-space: nowrap;
-  color: var(--muted-foreground);
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
-.bd-name {
-  font-weight: 700;
-}
-
-.bd-section {
-  color: var(--muted-foreground);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 22ch;
-}
-
-.bd-date {
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
+.bd-note {
+  margin: 0 0 12px;
 }
 
 .bd-today-word {
   color: var(--primary);
-}
-
-.bd-act {
-  text-align: right;
 }
 
 .btn-sm {
@@ -294,60 +249,5 @@ async function downloadFlyer(i: BirthdayItem): Promise<void> {
 .bd-quiet {
   margin-top: 14px;
   text-align: center;
-}
-
-/* Below 720px the roster skin stacks rows into cards; give this table the
-   same treatment: No. + name up top, section + date as quiet lines, Flyer
-   at the foot. */
-@media (max-width: 720px) {
-  .bd-table thead {
-    display: none;
-  }
-
-  .bd-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'name no'
-      'section section'
-      'date act';
-    gap: 4px 10px;
-    align-items: center;
-    padding: 12px 14px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    margin-bottom: 8px;
-    background: var(--card);
-  }
-
-  .bd-row > td {
-    border-bottom: 0;
-    height: auto;
-    padding: 0;
-  }
-
-  .bd-name {
-    grid-area: name;
-    white-space: normal;
-  }
-
-  .bd-no {
-    grid-area: no;
-    justify-self: end;
-  }
-
-  .bd-section {
-    grid-area: section;
-    max-width: none;
-  }
-
-  .bd-date {
-    grid-area: date;
-    white-space: normal;
-  }
-
-  .bd-act {
-    grid-area: act;
-  }
 }
 </style>

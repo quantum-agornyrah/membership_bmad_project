@@ -1,19 +1,19 @@
 <script setup lang="ts">
 /**
- * E03-REQ-04 — the review queue for online registrations (the digitize screen's
- * shape): every submission, newest first, each with its decision pill. Pending
- * and rejected submissions live only here — never in the member list
- * (E03-REQ-12). Dec 2026 refresh: a paginated data table (four columns —
- * Name · Guardian · Submitted · Status) in the roster's table skin, so the
- * page stays light as the register grows; rows still open the review screen.
+ * E03-REQ-04 — the review queue for online registrations, in the shared
+ * data-table pattern (Dec 2026 consistency pass): same band, No. pill
+ * (approved rows carry the CYO number of the member they became), bold
+ * name, section chip, guardian, date and status-pill columns as the
+ * Members register — 20 rows a page, newest first, whole row linked.
  */
 interface QueueEntry {
   id: number
   submitted_at: string
   full_name: string | null
+  member_number: number | null
+  section: string | null
   guardian_name: string | null
   guardian_phone: string | null
-  section: string | null
 }
 
 interface SubmissionQueue {
@@ -112,31 +112,43 @@ const fmtDay = (v: string): string =>
         </div>
       </div>
 
-      <!-- The register: four columns, one stretched link per row, paged. -->
+      <!-- The queue, in the shared register skin. -->
       <div v-else class="card roster-card">
-        <table class="roster sub-table">
+        <div class="table-band">All submissions</div>
+        <table class="roster">
           <thead>
             <tr>
+              <th scope="col" class="col-num">No.</th>
               <th scope="col">Name</th>
-              <th scope="col" class="sub-col-guardian">Guardian</th>
-              <th scope="col" class="sub-col-date">Submitted</th>
-              <th scope="col" class="sub-col-status">Status</th>
+              <th scope="col" class="col-section">Section</th>
+              <th scope="col" class="col-guardian">Guardian</th>
+              <th scope="col" class="col-date">Submitted</th>
+              <th scope="col" class="col-status">Status</th>
+              <th class="col-chev"></th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="s in visible" :key="`${s.status}-${s.id}`" class="roster-row sub-row">
-              <td class="sub-name">
+            <tr v-for="s in visible" :key="`${s.status}-${s.id}`" class="roster-row">
+              <td class="roster-num">
+                <span v-if="s.member_number" class="num-pill">CYO-{{ String(s.member_number).padStart(4, '0') }}</span>
+                <span v-else class="roster-dash">—</span>
+              </td>
+              <td class="roster-name">
                 <NuxtLink :to="`/submissions/${s.id}`" class="row-link">{{ s.full_name || '(no name)' }}</NuxtLink>
+              </td>
+              <td class="roster-section">
                 <span v-if="s.section" class="badge badge-section">{{ s.section }}</span>
+                <span v-else class="roster-dash">—</span>
               </td>
-              <td class="sub-guardian">
-                <span class="sub-guardian-name">{{ s.guardian_name || '—' }}</span>
-                <span v-if="s.guardian_phone" class="sub-guardian-phone">{{ s.guardian_phone }}</span>
+              <td class="roster-guardian">
+                <span class="roster-guardian-name">{{ s.guardian_name || '—' }}</span>
+                <span v-if="s.guardian_phone" class="roster-guardian-phone">{{ s.guardian_phone }}</span>
               </td>
-              <td class="sub-date">{{ fmtDay(s.submitted_at) }}</td>
-              <td class="sub-status">
+              <td class="roster-date">{{ fmtDay(s.submitted_at) }}</td>
+              <td class="roster-status">
                 <span class="badge" :class="pill(s.status).cls">{{ pill(s.status).label }}</span>
               </td>
+              <td class="roster-chev" aria-hidden="true">›</td>
             </tr>
           </tbody>
         </table>
@@ -175,94 +187,3 @@ const fmtDay = (v: string): string =>
     </main>
   </div>
 </template>
-
-<style scoped>
-.sub-col-guardian {
-  width: 220px;
-}
-
-.sub-col-date {
-  width: 120px;
-}
-
-.sub-col-status {
-  width: 104px;
-}
-
-.sub-name {
-  /* full names never truncate or clip — long ones wrap onto a second line */
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.sub-name .badge-section {
-  margin-left: 8px;
-  vertical-align: 1px;
-}
-
-.sub-guardian {
-  color: var(--muted-foreground);
-}
-
-.sub-guardian-name {
-  display: block;
-  /* guardian names show in full too (was clamped at 22ch with an ellipsis) */
-  overflow-wrap: anywhere;
-}
-
-.sub-guardian-phone {
-  display: block;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--foreground);
-}
-
-.sub-date {
-  white-space: nowrap;
-  color: var(--muted-foreground);
-}
-
-.sub-status {
-  white-space: nowrap;
-}
-
-/* Below 720px the roster skin already turns each row into a stacked card;
-   give THIS table's cards the mock's shape: name + status up top, guardian
-   and date as quiet lines under a divider-free stack. */
-@media (max-width: 720px) {
-  .sub-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'name status'
-      'guardian guardian'
-      'date date';
-    gap: 4px 10px;
-    align-items: center;
-    padding: 12px 14px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    margin-bottom: 8px;
-    background: var(--card);
-  }
-
-  .sub-name {
-    grid-area: name;
-    white-space: normal;
-  }
-
-  .sub-status {
-    grid-area: status;
-    justify-self: end;
-  }
-
-  .sub-guardian {
-    grid-area: guardian;
-  }
-
-  .sub-date {
-    grid-area: date;
-  }
-}
-</style>

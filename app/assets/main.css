@@ -632,6 +632,73 @@ a {
   width: 96px;
 }
 
+.col-date {
+  width: 150px;
+}
+
+.col-guardian {
+  width: 200px;
+}
+
+/* ---------- Shared data-table pattern (Dec 2026 consistency pass) ----------
+   Members, Submissions and Birthdays all wear this one skin: tinted band
+   above the table, No. in a mono pill, bold name, section chip, quiet
+   tabular dates, guardian stacked name+phone, right-aligned action. */
+
+.table-band {
+  padding: 10px 14px;
+  background: var(--primary-soft);
+  color: var(--primary-deep);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Gold variant — celebrants today. */
+.table-band-gold {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.roster-date {
+  white-space: nowrap;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bold name where there is no row link to carry it (Birthdays). */
+.roster-name-static {
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+/* An id-less row (a submission not yet approved) shows a quiet dash. */
+.roster-dash {
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+.roster-guardian-name {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.roster-guardian-phone {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.roster-act {
+  text-align: right;
+  white-space: nowrap;
+}
+
 .roster-status {
   white-space: nowrap;
 }
@@ -1512,16 +1579,14 @@ dl.field-pairs dd {
     display: none;
   }
 
+  /* One stacked-card behavior for ALL roster tables (Members, Submissions,
+     Birthdays): flex column — cells absent on a page simply take no space. */
   .roster-row {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas:
-      'num status'
-      'name name'
-      'section section'
-      'contact contact';
-    gap: 6px 10px;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    column-gap: 10px;
+    row-gap: 6px;
     padding: 12px 14px;
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
@@ -1536,30 +1601,49 @@ dl.field-pairs dd {
     border: 0;
   }
 
+  /* num + status share the card top; name and section run full width;
+     guardian/date/contact flow under; the action sits bottom-right. */
   .roster-num {
-    grid-area: num;
+    order: 1;
   }
 
   .roster-status {
-    grid-area: status;
-    justify-self: end;
+    order: 2;
+    margin-left: auto;
   }
 
   .roster-name {
-    grid-area: name;
+    order: 3;
+    flex: 1 1 100%;
+    white-space: normal;
   }
 
   .roster-section {
-    grid-area: section;
-    justify-self: start;
+    order: 4;
+    flex: 1 1 100%;
+  }
+
+  .roster-guardian {
+    order: 5;
+    flex: 1 1 100%;
+  }
+
+  .roster-date {
+    order: 6;
+    white-space: normal;
   }
 
   .roster-contact {
-    grid-area: contact;
+    order: 7;
+    flex: 1 1 100%;
     margin-top: 4px;
     padding-top: 8px;
     border-top: 1px solid var(--border);
-    width: 100%;
+  }
+
+  .roster-act {
+    order: 8;
+    margin-left: auto;
   }
 
   .roster-chev {

@@ -18,9 +18,10 @@ interface QueueRow {
   id: number
   submitted_at: string
   full_name: string | null
+  member_number: number | null
+  section: string | null
   guardian_name: string | null
   guardian_phone: string | null
-  section: string | null
 }
 
 export default defineEventHandler(async (event) => {
@@ -36,6 +37,7 @@ export default defineEventHandler(async (event) => {
         -- Approved rows show the member's name of record, not just what the
         -- form carried (owner ask: the Name column always shows the full name).
         COALESCE(NULLIF(m.full_name, ''), s.form_data->>'full_name') AS full_name,
+        m.number AS member_number,
         s.form_data->>'guardian_name' AS guardian_name,
         s.form_data->>'guardian_phone' AS guardian_phone,
         m.section AS section

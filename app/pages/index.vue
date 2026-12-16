@@ -314,6 +314,7 @@ async function downloadExport() {
 
       <!-- Loading: 6 skeleton rows in table shape. -->
       <div v-else-if="loading" class="card roster-card" aria-hidden="true">
+        <div class="table-band">{{ filters.status === 'deleted' ? 'Deleted members' : 'Active members' }}</div>
         <table class="roster">
           <thead>
             <tr>
@@ -360,6 +361,7 @@ async function downloadExport() {
 
       <!-- E04-REQ-06 — the register: a real table, one stretched link per row. -->
       <div v-else class="card roster-card">
+        <div class="table-band">{{ filters.status === 'deleted' ? 'Deleted members' : 'Active members' }}</div>
         <table class="roster">
           <thead>
             <tr>
