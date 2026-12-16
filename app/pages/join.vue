@@ -51,7 +51,11 @@ async function onSubmit(payload: Record<string, unknown>) {
     <AppHeader brand-only />
 
     <main class="container">
-      <h1 class="page-title">CYO Registration</h1>
+      <!-- Stitch refresh: mock title + explainer above the shared form. -->
+      <h1 class="page-title">Join CYO</h1>
+      <p class="form-note" style="margin: 0 0 14px">
+        Your submission is reviewed by the parish secretary — no account needed.
+      </p>
 
       <!-- Receipt — the submission is in, a secretary decides next. -->
       <template v-if="submitted">
@@ -81,7 +85,7 @@ async function onSubmit(payload: Record<string, unknown>) {
           hide-section
           hide-declaration
           cancel-to="/join"
-          submit-label="Submit registration"
+          submit-label="Submit for review"
           @submit="onSubmit"
         />
       </template>

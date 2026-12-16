@@ -52,6 +52,7 @@
   --raw-nav-idle: #ffffffd9; /* white @ 85% — idle nav ink on green (mock) */
   --raw-on-green-line: #ffffffb3; /* white @ 70% — hairline on green */
   --raw-on-green-hover: #ffffff1f; /* white @ 12% — hover wash on green */
+  --raw-shadow: #1c2b2114; /* ink @ 8% — the one card elevation shadow (login) */
 
   /* ---------- Semantic colors (DESIGN.md names) ---------- */
   --primary: var(--raw-green);
@@ -77,6 +78,7 @@
   --nav-idle: var(--raw-nav-idle);
   --on-green-line: var(--raw-on-green-line);
   --on-green-hover: var(--raw-on-green-hover);
+  --shadow-card: 0 10px 30px var(--raw-shadow); /* login card (mock) */
 
   /* ---------- Typography — self-hosted PT Sans (see @font-face above) ----------
      No CDN fonts: the files ship with the app, so no request for a child's
@@ -652,6 +654,94 @@ a {
   border: 1px solid transparent;
 }
 
+/* Queue Pending pill — the mock's solid gold badge. */
+.badge-pending {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border: 1px solid transparent;
+}
+
+/* ---------- Submissions queue (Stitch refresh: mock card-rows) ---------- */
+
+.queue-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.queue-row {
+  display: flex;
+  align-items: center;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 120ms ease-out;
+}
+
+.queue-row:hover {
+  border-color: var(--primary);
+}
+
+/* Pending rows carry the mock's green frame. */
+.queue-pending {
+  border-color: var(--primary);
+}
+
+.queue-line {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.queue-name {
+  font-weight: 700;
+}
+
+.queue-side {
+  display: flex;
+  align-items: center;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+.queue-guardian b {
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+.queue-phone {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+/* Digitize pending rows: the queue card plus its Discard button. */
+.pending-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pending-row .queue-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.queue-discard {
+  flex: none;
+}
+
 .roster-contact {
   color: var(--muted-foreground);
 }
@@ -841,6 +931,70 @@ a {
   padding: 2px 8px;
 }
 
+/* "‹ Back to Members" — mock back-link above the detail head. */
+.back-line {
+  margin: 0 0 10px;
+}
+
+.back-link {
+  color: var(--muted-foreground);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: var(--primary-deep);
+}
+
+/* Contacts card — the mock's two icon boxes (member: quiet; guardian: tint). */
+.contact-boxes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.contact-box {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--background);
+  padding: 10px 12px;
+  min-width: 0;
+}
+
+.contact-box-alt {
+  background: var(--primary-soft);
+  border-color: transparent;
+}
+
+.contact-ic {
+  grid-row: 1 / 3;
+  color: var(--muted-foreground);
+}
+
+.contact-lab {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted-foreground);
+}
+
+.contact-val {
+  font-size: 14.5px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* "Registered 12 Mar 2026 · by Sister Agnes" — mock footer line. */
+.reg-note {
+  margin: 14px 2px 0;
+  font-size: var(--size-caption);
+  color: var(--muted-foreground);
+}
+
 dl.field-pairs {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -874,10 +1028,10 @@ dl.field-pairs dd {
 
 .chip {
   background: var(--primary-soft);
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   color: var(--primary-deep);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 700;
   border-radius: 999px;
   padding: 3px 12px;
 }
@@ -1025,12 +1179,15 @@ dl.field-pairs dd {
 }
 
 .btn-danger {
-  background: var(--destructive);
-  color: var(--destructive-foreground);
+  background: var(--card);
+  border-color: var(--destructive-line);
+  color: var(--destructive);
 }
 
 .btn-danger:hover {
-  background: var(--destructive-deep);
+  background: var(--destructive-bg);
+  border-color: var(--destructive);
+  color: var(--destructive-deep);
 }
 
 .badge {
@@ -1154,18 +1311,20 @@ dl.field-pairs dd {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 28px;
+  box-shadow: var(--shadow-card);
 }
 
 .login-card .logo-chip {
-  width: 64px;
-  height: 64px;
-  border-radius: 16px;
-  margin: 0 auto 12px;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  margin: 0 auto 10px;
 }
 
 .login-card .logo-chip img {
-  width: 52px;
-  height: 52px;
+  width: 38px;
+  height: 38px;
 }
 
 .login-head {
@@ -1202,6 +1361,8 @@ dl.field-pairs dd {
 
 .login-motto {
   margin: 16px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
   text-align: center;
   color: var(--muted-foreground);
   font-size: var(--size-caption);
@@ -1283,6 +1444,15 @@ dl.field-pairs dd {
   .check-grid,
   dl.field-pairs {
     grid-template-columns: 1fr;
+  }
+
+  .contact-boxes {
+    grid-template-columns: 1fr;
+  }
+
+  .queue-side {
+    margin-left: 0;
+    width: 100%;
   }
 
   .member-row {
@@ -1400,6 +1570,29 @@ dl.field-pairs dd {
   .login-card {
     /* width:100% + auto margins: gutters come from .login-main's 16px padding, symmetric */
     margin: 4vh auto 0;
+  }
+}
+
+/* The mock's two-pane digitize review: sticky scan left, A–H form right. */
+.digit-split {
+  display: grid;
+  grid-template-columns: 400px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.scan-card {
+  position: sticky;
+  top: 14px;
+}
+
+@media (max-width: 1023px) {
+  .digit-split {
+    grid-template-columns: 1fr;
+  }
+
+  .scan-card {
+    position: static;
   }
 }
 

@@ -72,9 +72,9 @@ async function submit() {
     <main class="login-main">
       <div class="login-card">
         <div class="login-head">
-          <span class="logo-chip"><img src="/cyo-logo.png" alt="CYO" width="52" height="52" /></span>
-          <h1 class="login-title">Secretary sign in</h1>
-          <p class="login-parish">St. John the Baptist Parish CYO</p>
+          <span class="logo-chip"><img src="/cyo-logo.png" alt="CYO" width="38" height="38" /></span>
+          <h1 class="login-title">CYO Membership</h1>
+          <p class="login-parish">Secretary sign-in</p>
         </div>
 
         <form @submit.prevent="submit">
@@ -84,6 +84,7 @@ async function submit() {
               id="login-name"
               v-model="name"
               type="text"
+              placeholder="e.g. Beatrice Osei"
               autocomplete="username"
               autofocus
               required
@@ -97,6 +98,7 @@ async function submit() {
                 ref="passwordInput"
                 v-model="password"
                 :type="showPassword ? 'text' : 'password'"
+                placeholder="Enter your password"
                 autocomplete="current-password"
                 required
               />

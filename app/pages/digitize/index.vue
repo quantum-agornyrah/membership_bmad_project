@@ -149,15 +149,15 @@ async function discard(d: DigitizeStats['pending'][number]) {
 
     <main class="container">
       <div class="list-head">
-        <h1 class="page-title">Digitize paper forms</h1>
-        <div class="detail-actions">
-          <span class="form-note" style="margin: 0">{{ stats?.confirmedCount ?? 0 }} digitized</span>
-          <NuxtLink class="btn" to="/">Back to members</NuxtLink>
+        <div class="list-title">
+          <h1 class="page-title">Digitize paper forms</h1>
+          <!-- Frozen verify string: "<n> digitized" must keep its exact text. -->
+          <span v-if="stats" class="list-count">{{ stats.confirmedCount }} digitized</span>
         </div>
       </div>
 
       <!-- E02-REQ-09 — the 30% fallback measure, muted under the header. -->
-      <p v-if="correctionLine" class="form-note" style="margin: 0 0 12px">{{ correctionLine }}</p>
+      <p v-if="correctionLine" class="reg-note" style="margin: 0 2px 14px">{{ correctionLine }}</p>
 
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>
 
@@ -171,9 +171,38 @@ async function discard(d: DigitizeStats['pending'][number]) {
         </p>
         <div class="form-actions" style="margin-top: 0">
           <button class="btn btn-primary" type="button" :disabled="busy" @click="takePhoto">
-            {{ busy ? 'Uploading…' : '📷 Take photo' }}
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
+              <circle cx="12" cy="13" r="3.5" />
+            </svg>
+            {{ busy ? 'Uploading…' : 'Take photo' }}
           </button>
-          <button class="btn" type="button" :disabled="busy" @click="chooseFromGallery">
+          <button class="btn btn-plain" type="button" :disabled="busy" @click="chooseFromGallery">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <circle cx="9" cy="10" r="1.6" />
+              <path d="m5 17 4.5-4.5 3 3L16 12l3 3.5" />
+            </svg>
             Choose from gallery
           </button>
         </div>
@@ -200,15 +229,20 @@ async function discard(d: DigitizeStats['pending'][number]) {
         <p v-if="!stats || stats.pending.length === 0" class="form-note" style="margin: 0">
           No uploads waiting. Digitized forms appear here until you review and confirm them.
         </p>
-        <ul v-else class="member-list" style="margin-bottom: 0">
+        <ul v-else class="queue-list" style="margin-bottom: 0">
           <li v-for="d in stats.pending" :key="d.id" class="pending-row">
-            <NuxtLink :to="`/digitize/${d.id}`" class="member-row">
-              <span>Upload #{{ d.id }}</span>
-              <span class="member-name">Photo uploaded — fill the form</span>
-              <span class="member-section">{{ fmtDateTime(d.created_at) }}</span>
+            <NuxtLink :to="`/digitize/${d.id}`" class="queue-row card queue-pending">
+              <span class="queue-line">
+                <span class="num-pill">Upload #{{ d.id }}</span>
+                <span class="queue-name">Photo uploaded — fill the form</span>
+              </span>
+              <span class="queue-side">
+                <span class="queue-date">{{ fmtDateTime(d.created_at) }}</span>
+                <span class="badge badge-pending">Pending</span>
+              </span>
             </NuxtLink>
             <button
-              class="btn btn-danger"
+              class="btn btn-danger queue-discard"
               type="button"
               :disabled="discardBusy !== null"
               @click="discard(d)"
