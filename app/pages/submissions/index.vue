@@ -190,7 +190,9 @@ const fmtDay = (v: string): string =>
 }
 
 .sub-name {
-  white-space: nowrap;
+  /* full names never truncate or clip — long ones wrap onto a second line */
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .sub-name .badge-section {
@@ -204,10 +206,8 @@ const fmtDay = (v: string): string =>
 
 .sub-guardian-name {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 22ch;
+  /* guardian names show in full too (was clamped at 22ch with an ellipsis) */
+  overflow-wrap: anywhere;
 }
 
 .sub-guardian-phone {

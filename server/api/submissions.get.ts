@@ -33,7 +33,9 @@ export default defineEventHandler(async (event) => {
       SELECT
         s.id,
         s.submitted_at,
-        s.form_data->>'full_name' AS full_name,
+        -- Approved rows show the member's name of record, not just what the
+        -- form carried (owner ask: the Name column always shows the full name).
+        COALESCE(NULLIF(m.full_name, ''), s.form_data->>'full_name') AS full_name,
         s.form_data->>'guardian_name' AS guardian_name,
         s.form_data->>'guardian_phone' AS guardian_phone,
         m.section AS section
