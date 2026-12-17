@@ -143,6 +143,7 @@ a {
 .app-header {
   background: var(--primary);
   color: var(--primary-foreground);
+  position: relative; /* anchor for the mobile account-menu popup */
 }
 
 .header-inner {
@@ -250,6 +251,16 @@ a {
 .header-user-name {
   color: var(--primary-foreground);
   font-weight: 700;
+}
+
+/* Kicker ("Signed in as") and hamburger live only in the mobile popup —
+   desktop shows just name + Sign out at right (DESIGN.md). */
+.header-user-kicker {
+  display: none;
+}
+
+.header-menu-btn {
+  display: none;
 }
 
 /* ---------- Page heading (token type ramp) ---------- */
@@ -1562,28 +1573,93 @@ dl.field-pairs dd {
     padding: 10px 12px 6px;
   }
 
-  /* The signed-in area gets its own clean line under the brand — name flush
-     left, Sign out flush right — instead of floating under the wordmark
-     (owner fix, Dec 2026). */
-  .header-user {
+  /* Owner ask (Dec 2026): on phones the brand row is logo + title + a
+     hamburger at right. Tapping it pops the signed-in name and Sign out in a
+     small white card under the header; the nav line below is centered. */
+  .header-menu-btn {
+    display: grid;
     order: 2;
-    width: 100%;
-    justify-content: space-between;
-    gap: 8px 16px;
-    padding: 2px 2px 6px;
+    margin-left: auto;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--primary-foreground);
+    cursor: pointer;
+    line-height: 0;
   }
 
+  .header-menu-btn:hover {
+    background: var(--on-green-hover);
+  }
+
+  .app-header.menu-open .header-menu-btn {
+    background: var(--on-green-hover);
+  }
+
+  .header-user {
+    display: none;
+    order: 3;
+    position: absolute;
+    top: calc(100% - 6px);
+    right: 12px;
+    z-index: 40;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    min-width: 210px;
+    max-width: 280px;
+    padding: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card), 0 12px 28px rgba(12, 59, 33, 0.18);
+    font-size: 14px;
+    color: var(--foreground);
+  }
+
+  .app-header.menu-open .header-user {
+    display: flex;
+  }
+
+  .header-user-kicker {
+    display: block;
+    padding: 6px 8px 0;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+
+  .header-user-name {
+    padding: 1px 8px 8px;
+    color: var(--primary-deep);
+    font-size: 15px;
+  }
+
+  /* Ghost button was designed for the green header — flip it for white. */
   .header-user .btn-ghost {
-    flex: none;
+    justify-content: center;
+    color: var(--primary-deep);
+    border-color: var(--border);
   }
 
-  /* Nav drops to its own row under brand + user. */
+  .header-user .btn-ghost:hover {
+    background: var(--primary-soft);
+  }
+
+  /* Nav drops to its own centered line under the brand row. */
   .app-nav {
-    margin-inline: 0;
+    margin-inline: auto;
     order: 3;
     width: 100%;
-    gap: 16px;
-    overflow-x: auto;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    font-size: 13px;
   }
 
   .app-nav a {
