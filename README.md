@@ -81,7 +81,8 @@ local database only.**
 `docs/DEPLOYMENT.md` covers Vercel/Neon deployment, the nightly `pg_dump`
 backup workflow (scans are excluded by design), and the post-deploy
 checklist. **Adding, removing, renaming secretaries or changing their
-passwords: §7 of that file — copy-paste commands, nothing to memorise.**
+passwords: §7 of that file — copy-paste commands, nothing to memorise.
+A merged PR changed the database? Apply it to the live site: §8.**
 
 ## House rules
 
@@ -96,6 +97,6 @@ passwords: §7 of that file — copy-paste commands, nothing to memorise.**
 |---|---|
 | [`docs/JOURNEY.md`](docs/JOURNEY.md) | The whole project story: process, timeline, tests, design |
 | [`docs/IMPROVEMENTS.md`](docs/IMPROVEMENTS.md) | The improvement wish-list, prioritized |
-| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Deployment runbook + backups + secretary accounts (§7) |
+| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Deployment runbook + backups + secretary accounts (§7) + live migrations (§8) |
 | [`docs/decisions/`](docs/decisions/) | Architecture decision records (ADR-0001…0003) |
 | `_bmad-output/` | Planning artifacts: PRD, initiative, epics, stories, plans, retrospectives |

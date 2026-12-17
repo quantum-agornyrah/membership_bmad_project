@@ -83,11 +83,11 @@ build and Vercel swaps the preset itself.
 
 **Ongoing deploys:** Vercel redeploys the *app* automatically on every push to
 `main`, but database migrations **never run by themselves**. After any merge
-that adds a file to `server/db/migrations/`, re-run the §1 migration
-procedure against the production database (it is idempotent — already-applied
-files are skipped, no data is touched). Symptom when this is missed: the live
-app loads fine, but any request touching the new columns fails with a 500
-(live bug of 2026-12-15 — `docs/IMPROVEMENTS.md` item 0).
+that adds a file to `server/db/migrations/`, run the **§8** procedure against
+the production database (it is idempotent — already-applied files are skipped,
+no data is touched). Symptom when this is missed: the live app loads fine, but
+any request touching the new columns fails with a 500 (live bug of
+2026-12-15 — `docs/IMPROVEMENTS.md` item 0).
 
 ## 3. Post-deploy smoke checks
 
@@ -218,3 +218,69 @@ For the **demo database** only (never live), the quick password refresh
 remains: edit `SECRETARY_1/2_PASSWORD` in the project `.env` (keep **both**
 pairs in the file) and run `npm run db:seed`. Never use it to add a third
 person or to remove anyone — that is §7's job.
+
+## 8. Running migrations on the live site — the cheat sheet
+
+**When:** whenever a merged PR added a file to `server/db/migrations/`.
+Vercel redeploys the app by itself; the database is the one thing it can
+never update by itself. Miss it and the site still loads — but the feature
+the file adds answers 500.
+
+**The one-time setup in §1 was `migrate + seed` with four `.env` lines.
+This routine is just the migration — the `.env` holds ONE line and the
+seed script is never run against production again.**
+
+Same control room as §7:
+
+```bash
+# 1. Open the control room:
+mkdir -p /tmp/cyo-prod-setup
+cd /tmp/cyo-prod-setup
+nano .env            # ONE line:  DATABASE_URL=<Neon DIRECT url>
+                     # save: Ctrl+O, Enter  ·  exit: Ctrl+X
+
+# 2. Run it (REPO = your project folder; keep the quotes around it):
+REPO="/home/eagornyrah/Desktop/QUANTUM TOOLS/BMAD-METHOD/inventory-withNUXT-webapplication"
+node "$REPO/scripts/migrate.mjs"
+
+# 3. Confirm from any browser:  https://<your-site>/api/health  -> "ok": true
+
+# 4. Lock up:
+rm /tmp/cyo-prod-setup/.env
+```
+
+Reading the output — one line per migration file, oldest first:
+
+```
+skip    0001_init.sql (already applied)
+skip    0002_digitization.sql (already applied)
+…
+applied 0007_login_attempts.sql
+migrations complete
+```
+
+(You may also see a small multi-line `NOTICE … "schema_migrations" already
+exists, skipping` block before these lines — **harmless noise**, the database
+answering its own bookkeeping question. Judge the run only by the
+`skip`/`applied` lines and the final word.)
+
+- `skip` = already on the database; nothing was touched.
+- `applied` = this run added it. Newer than the last run? Exactly the new
+  files should say `applied`, everything older says `skip`.
+- `migrations complete` = success. Anything else = it stopped at a bad
+  file; nothing half-ran (each file applies in a single transaction), so
+  fix the cause and simply run it again.
+
+The five rules:
+
+1. **DIRECT URL, never `-pooler`** (same as §7).
+2. **Re-running is always safe** — applied files are skipped and no command
+   here deletes data. When unsure, run it once more and read the output.
+3. **Old files are sacred:** the tool remembers them by name, so an edited
+   old file would NOT re-run. Any new change is always a NEW numbered file.
+4. **Order:** merge the PR first (the file must exist in your checkout),
+   then run §8. Vercel's own redeploy needs no waiting — our migrations are
+   additive, so either finishes first without harm.
+5. Newest file as of 2026-12-17 is `0007_login_attempts.sql` (the login
+   flood guard, PR #23) — if you have not run §8 since, that is your run
+   today: the login guard stays asleep until it lands.
