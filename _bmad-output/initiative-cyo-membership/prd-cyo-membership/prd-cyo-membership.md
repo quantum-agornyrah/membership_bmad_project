@@ -26,7 +26,7 @@ sources:
 
 ## Problem and users
 
-The secretaries of St. John the Baptist Parish CYO (Catholic Youth Organization, Archdiocese of Cape Coast — Akwaley, Kasoa) keep membership records as photographed paper registration forms from the membership drive. About 15 forms exist; no member database exists.
+The secretaries of St. John the Baptist Parish CYO (Catholic Youth Organization, Archdiocese of Cape Coast — Akweley, Kasoa) keep membership records as photographed paper registration forms from the membership drive. About 15 forms exist; no member database exists.
 
 - Finding one member's details means opening scanned files one by one — no search, no filter, no list.
 - There is no single source of truth for who is a member, their section, or their activities.

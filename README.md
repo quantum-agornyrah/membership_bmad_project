@@ -1,7 +1,7 @@
 # CYO Membership
 
 A hosted, responsive web app for the two secretaries of St. John the Baptist
-Parish CYO (Archdiocese of Cape Coast — Akwaley, Kasoa). It replaces the pile
+Parish CYO (Archdiocese of Cape Coast — Akweley, Kasoa). It replaces the pile
 of photographed paper registration forms with a searchable, numbered member
 registry, paper-form digitization (with an opt-in AI reader), and online
 registration with secretary approval.
