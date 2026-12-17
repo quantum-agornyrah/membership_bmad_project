@@ -1562,8 +1562,19 @@ dl.field-pairs dd {
     padding: 10px 12px 6px;
   }
 
+  /* The signed-in area gets its own clean line under the brand — name flush
+     left, Sign out flush right — instead of floating under the wordmark
+     (owner fix, Dec 2026). */
   .header-user {
-    margin-left: auto;
+    order: 2;
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding: 2px 2px 6px;
+  }
+
+  .header-user .btn-ghost {
+    flex: none;
   }
 
   /* Nav drops to its own row under brand + user. */
