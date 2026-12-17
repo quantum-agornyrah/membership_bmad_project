@@ -17,7 +17,7 @@ risk: medium
 
 ## Description
 
-When this initiative completes, the two secretaries of St. John the Baptist Parish CYO (Catholic Youth Organization, Archdiocese of Cape Coast — Akwaley, Kasoa) manage membership from a hosted web app instead of a pile of photographed paper forms: the ~15 forms from the membership drive are digitized and searchable, every member carries a sequential membership number, and new members can register online through a secretary approval step. The contract derives from the [initiative PRD](prd-cyo-membership/prd-cyo-membership.md) and the [CYO registration form](prd-cyo-membership/CYO-FORM.jpg).
+When this initiative completes, the two secretaries of St. John the Baptist Parish CYO (Catholic Youth Organization, Archdiocese of Cape Coast — Akweley, Kasoa) manage membership from a hosted web app instead of a pile of photographed paper forms: the ~15 forms from the membership drive are digitized and searchable, every member carries a sequential membership number, and new members can register online through a secretary approval step. The contract derives from the [initiative PRD](prd-cyo-membership/prd-cyo-membership.md) and the [CYO registration form](prd-cyo-membership/CYO-FORM.jpg).
 
 ## Outcome
 

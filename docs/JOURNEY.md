@@ -9,7 +9,7 @@ today. Plain language first, with the details where they matter.*
 ## 1. Why this project exists
 
 The secretaries of St. John the Baptist Parish CYO (Catholic Youth Organization,
-Archdiocese of Cape Coast — Akwaley, Kasoa) kept their membership records as
+Archdiocese of Cape Coast — Akweley, Kasoa) kept their membership records as
 **photographed paper registration forms** from the membership drive. About 15
 forms. No database, no search.
 
