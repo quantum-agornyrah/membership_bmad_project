@@ -200,6 +200,14 @@ should be findable in the morning.
 **Why:** two epics of evidence say a registry benefits from it — when a
 guardian phone number "changed somehow", you'd like to know by whom and when.
 
+### 16. Secretary account tool *(new, 2026-12-17)* — S
+**BUILT 2026-12-17** — `scripts/secretaries.mjs` (list / add / password /
+rename / remove / disable) covers the account admin the app deliberately
+never grew. Runs on the demo DB from the repo folder, or on production via
+the scratch-directory pattern (DEPLOYMENT.md §1). `remove` refuses accounts
+with scan/approval history; `disable` keeps the history and blocks sign-in.
+No app code, no migration, no UI.
+
 ## P4 — Explicitly "Later" (on the PRD's Later list, or retro action items waiting their turn)
 
 - **Filtered-subset or DOCX export** (OQ-7) — a section roster for an event.
