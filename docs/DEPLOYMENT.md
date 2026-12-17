@@ -281,6 +281,7 @@ The five rules:
 4. **Order:** merge the PR first (the file must exist in your checkout),
    then run §8. Vercel's own redeploy needs no waiting — our migrations are
    additive, so either finishes first without harm.
-5. Newest file as of 2026-12-17 is `0007_login_attempts.sql` (the login
-   flood guard, PR #23) — if you have not run §8 since, that is your run
-   today: the login guard stays asleep until it lands.
+5. All migrations are applied to production as of 2026-12-17 — the owner
+   ran §8 and `0007_login_attempts.sql` (the login flood guard) landed, so
+   the guard is awake. The next §8 run is due only when a future PR adds
+   `0008_….sql`.
