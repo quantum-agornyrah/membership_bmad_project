@@ -172,3 +172,49 @@ npm run db:migrate && npm run db:seed   # local Postgres via .env
 npm run dev                              # http://localhost:3000
 bash scripts/verify-s3.sh                # plus verify-s1.sh / verify-s2.sh
 ```
+
+## 7. Managing secretary accounts (live and demo) — the cheat sheet
+
+There is no admin screen on purpose; the terminal tool does the same jobs in
+one command each. It writes **straight into the database** — no Vercel
+redeploy is involved, and changes work on the live site immediately. A
+device already signed in stays signed in up to 12 hours (or until sign out).
+
+**Live = run from the scratch folder** (same pattern as §1 migrations, and
+the same **DIRECT** Neon URL — never the `-pooler` one). **Demo database =
+run from the project folder** (it reads the project `.env`).
+
+```bash
+# 1. Open the control room (live only):
+mkdir -p /tmp/cyo-prod-setup
+cd /tmp/cyo-prod-setup
+nano .env            # ONE line:  DATABASE_URL=<Neon DIRECT url>
+                     # save: Ctrl+O, Enter  ·  exit: Ctrl+X
+
+# 2. The commands (REPO = your project folder; keep the quotes around it):
+REPO="/home/eagornyrah/Desktop/QUANTUM TOOLS/BMAD-METHOD/inventory-withNUXT-webapplication"
+node "$REPO/scripts/secretaries.mjs" list
+node "$REPO/scripts/secretaries.mjs" add      "Grace Boateng" 'their new password'
+node "$REPO/scripts/secretaries.mjs" password "Grace Boateng" 'a new long password'
+node "$REPO/scripts/secretaries.mjs" rename   "Grace Boateng" "Grace Ofori"
+node "$REPO/scripts/secretaries.mjs" remove   "Grace Boateng"   # only without history
+node "$REPO/scripts/secretaries.mjs" disable  "Grace Boateng"   # retire: history kept, sign-in blocked
+
+# 3. Lock up:
+rm /tmp/cyo-prod-setup/.env
+```
+
+The five rules:
+
+1. **Direct URL, never `-pooler`** (same as migrations).
+2. **Names are exact and case-sensitive** — run `list` and copy the name from its output.
+3. **Single-quote the password**: `'like this'` (double quotes if it contains a `'`).
+4. `remove` **refuses** with a count of scans/decisions when the account has
+   history — that is the register protecting its record. Use `disable`.
+5. Forgot everything? Start with `list`. It is read-only, and it always tells
+   you the truth about who exists and what they have done.
+
+For the **demo database** only (never live), the quick password refresh
+remains: edit `SECRETARY_1/2_PASSWORD` in the project `.env` (keep **both**
+pairs in the file) and run `npm run db:seed`. Never use it to add a third
+person or to remove anyone — that is §7's job.
