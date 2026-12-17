@@ -30,7 +30,10 @@ if (auth.user) {
  * when flipping back to password we restore the selection explicitly and
  * refocus if the field had focus. The aria-label flips with the state.
  */
-async function togglePassword() {
+async function togglePassword(ev?: MouseEvent) {
+  // currentTarget is only readable synchronously during dispatch — capture it
+  // before any await.
+  const btn = ev ? (ev.currentTarget as HTMLElement | null) : null
   const el = passwordInput.value
   const hadFocus = !!el && el === document.activeElement
   // The caret can only be read while the field is a text input (a password
@@ -47,6 +50,12 @@ async function togglePassword() {
     } catch {
       // The field is a password again — the browser keeps the caret anyway.
     }
+  }
+  // Owner fix (Dec 2026): a POINTER click (detail > 0) leaves the focus ring
+  // stuck on the eye button — drop that focus artifact. Keyboard activation
+  // (detail === 0) keeps focus, so Tab navigation stays visible.
+  if (ev && ev.detail > 0 && btn && btn === document.activeElement) {
+    btn.blur()
   }
 }
 
