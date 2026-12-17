@@ -1,38 +1,69 @@
 /**
- * Birthday flyer (owner ask, Dec 2026; second restyle to the owner's cleaner
- * template) — draws a 1080×1350 WhatsApp-ready PNG on a canvas: soft-mint
- * field, white poster card, a deep-green side band, a big rounded photo
- * frame (CYO roundel inside) with the birthday date on a round badge at its
- * corner, script "Happy" over a giant black BIRTHDAY, a green gradient name
- * bar, the wish, and a letter-spaced footer. Runs in the browser only
- * (event handlers); PT Sans is self-hosted, so the flyer carries the same
- * type as the site.
+ * Birthday flyer (owner ask, Dec 2026; v3 — "simple, breathing room, texture,
+ * profile icon"). A 1080×1350 WhatsApp-ready PNG drawn on a canvas:
+ *
+ * - textured mint field (fine dot grid + soft corner circles) with a white
+ *   card floating on a soft shadow
+ * - one centered column on a 12px spacing grid — generous, even gaps, nothing
+ *   colliding: roundel chip, association lines, a green profile medallion
+ *   (person glyph — there is no member photo), script Happy over a bold
+ *   BIRTHDAY, a slim divider, the name, section, a quiet date pill, a single
+ *   wish line, and a small letter-spaced footer
+ * - PT Sans (body) and Great Vibes (the script "Happy", OFL-licensed,
+ *   self-hosted under public/fonts/) are loaded explicitly, so the flyer
+ *   looks identical on every phone instead of whatever fonts are installed.
+ *
+ * Runs in the browser only (event handlers).
  */
 export interface FlyerSpec {
   name: string
   section: string | null
-  /** Next birthday as ISO (yyyy-mm-dd) — drives the date badge. */
+  /** Next birthday as ISO (yyyy-mm-dd) — drives the date pill. */
   birthdayIso: string
 }
 
 const GREEN = '#006830'
 const DEEP = '#0C3B21'
+const GOLD = '#c9a227'
 const MINT = '#DCEBDD'
 const SOFT = '#EEF4EE'
 const INK = '#14210F'
 const MUTED = '#5c6b5d'
+const LINE = '#C9D6C9'
 
 const W = 1080
 const H = 1350
 
-const MONTHS_SHORT = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December'
+]
 
 async function ensureFonts(): Promise<void> {
+  // Script face is self-hosted (same reasoning as PT Sans): every phone gets
+  // the SAME "Happy", not whatever cursive happens to be installed.
+  try {
+    const gv = new FontFace('Great Vibes', "url('/fonts/great-vibes-latin.woff2')")
+    await gv.load()
+    document.fonts.add(gv)
+  } catch {
+    /* fall back to the system script stack */
+  }
   try {
     await Promise.all([
-      document.fonts.load('700 150px "PT Sans"'),
-      document.fonts.load('400 34px "PT Sans"'),
-      document.fonts.load('700 34px "PT Sans"')
+      document.fonts.load('700 110px "PT Sans"'),
+      document.fonts.load('700 64px "PT Sans"'),
+      document.fonts.load('400 30px "PT Sans"')
     ])
   } catch {
     /* fall back to the generic stack below */
@@ -42,16 +73,10 @@ async function ensureFonts(): Promise<void> {
 const sans = (weight: number, size: number): string =>
   `${weight} ${size}px "PT Sans", "Trebuchet MS", sans-serif`
 
-function ordinal(n: number): string {
-  const s = ['TH', 'ST', 'ND', 'RD']
-  const v = n % 100
-  return n + (s[(v - 20) % 10] ?? s[v] ?? s[0])
-}
-
 /** Letter-spaced caps, done by hand so every browser renders it alike. */
 const spaced = (s: string, gap = '\u2009'): string => s.toUpperCase().split('').join(gap)
 
-/** Draw text auto-shrunk to maxWidth; returns the drawn width. */
+/** Draw text at the current textAlign, auto-shrunk to maxWidth. */
 function fitText(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -60,16 +85,13 @@ function fitText(
   x: number,
   y: number,
   maxWidth: number
-): number {
+): void {
   ctx.font = sans(weight, size)
-  let wpx = ctx.measureText(text).width
-  if (wpx > maxWidth) {
-    const fitted = Math.floor((size * maxWidth) / wpx)
+  if (ctx.measureText(text).width > maxWidth) {
+    const fitted = Math.floor((size * maxWidth) / ctx.measureText(text).width)
     ctx.font = sans(weight, fitted)
-    wpx = ctx.measureText(text).width
   }
   ctx.fillText(text, x, y)
-  return wpx
 }
 
 function roundRect(
@@ -98,6 +120,24 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   })
 }
 
+/** The person silhouette inside the medallion (no member photo exists). */
+function personGlyph(ctx: CanvasRenderingContext2D, cx: number, cy: number, R: number): void {
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(cx, cy, R, 0, Math.PI * 2)
+  ctx.clip()
+  ctx.fillStyle = '#FFFFFF'
+  // head
+  ctx.beginPath()
+  ctx.arc(cx, cy - 0.2 * R, 0.3 * R, 0, Math.PI * 2)
+  ctx.fill()
+  // shoulders — an ellipse clipped by the medallion reads as a classic avatar
+  ctx.beginPath()
+  ctx.ellipse(cx, cy + 0.78 * R, 0.62 * R, 0.55 * R, 0, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
+}
+
 export async function makeBirthdayFlyer(spec: FlyerSpec): Promise<Blob> {
   await ensureFonts()
 
@@ -107,170 +147,145 @@ export async function makeBirthdayFlyer(spec: FlyerSpec): Promise<Blob> {
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('canvas unavailable')
 
-  const [, mRaw, dRaw] = spec.birthdayIso.split('-')
-  const monthShort = MONTHS_SHORT[Number(mRaw) - 1]
-  const dayOrd = ordinal(Number(dRaw))
+  const [yRaw, mRaw, dRaw] = spec.birthdayIso.split('-')
+  const dateLine = `${Number(dRaw)} ${MONTHS[Number(mRaw) - 1]} ${yRaw}`
 
-  // Soft-mint field + white poster card.
+  // ---- Textured mint field.
   ctx.fillStyle = SOFT
   ctx.fillRect(0, 0, W, H)
+  ctx.fillStyle = GREEN
+  ctx.globalAlpha = 0.05
+  for (let y = 26; y < H; y += 44) {
+    for (let x = 26; x < W; x += 44) {
+      ctx.beginPath()
+      ctx.arc(x, y, 1.6, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+  ctx.globalAlpha = 0.05
+  ctx.beginPath()
+  ctx.arc(1044, 40, 190, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.beginPath()
+  ctx.arc(36, 1310, 220, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.globalAlpha = 1
+
+  // ---- White card, floating on a soft shadow.
   ctx.save()
-  ctx.shadowColor = 'rgba(12, 59, 33, 0.14)'
-  ctx.shadowBlur = 36
-  ctx.shadowOffsetY = 12
-  roundRect(ctx, 46, 46, W - 92, H - 92, 40)
+  ctx.shadowColor = 'rgba(12, 59, 33, 0.16)'
+  ctx.shadowBlur = 40
+  ctx.shadowOffsetY = 14
+  roundRect(ctx, 64, 64, W - 128, H - 128, 44)
   ctx.fillStyle = '#FFFFFF'
   ctx.fill()
   ctx.restore()
 
-  // Deep-green side band with a faint texture.
-  roundRect(ctx, 46, 250, 262, 810, 46)
-  ctx.fillStyle = DEEP
-  ctx.fill()
-  ctx.globalAlpha = 0.07
-  ctx.fillStyle = '#FFFFFF'
-  ctx.beginPath()
-  ctx.arc(150, 430, 120, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.beginPath()
-  ctx.arc(250, 900, 150, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.globalAlpha = 1
+  const cx = W / 2
 
-  // Header: roundel chip, divider, association lines.
+  // ---- Header: roundel chip (white circle — logo rule), association lines.
   try {
     const logo = await loadImage('/cyo-logo.png')
     ctx.save()
     ctx.beginPath()
-    ctx.arc(352, 152, 44, 0, Math.PI * 2)
+    ctx.arc(cx, 168, 34, 0, Math.PI * 2)
     ctx.closePath()
     ctx.clip()
     ctx.fillStyle = '#FFFFFF'
-    ctx.fillRect(308, 108, 88, 88)
-    ctx.drawImage(logo, 316, 116, 72, 72)
+    ctx.fillRect(cx - 34, 134, 68, 68)
+    ctx.drawImage(logo, cx - 26, 142, 52, 52)
     ctx.restore()
   } catch {
     ctx.beginPath()
-    ctx.arc(352, 152, 44, 0, Math.PI * 2)
+    ctx.arc(cx, 168, 34, 0, Math.PI * 2)
     ctx.fillStyle = MINT
     ctx.fill()
     ctx.fillStyle = DEEP
     ctx.textAlign = 'center'
-    ctx.font = sans(700, 30)
-    ctx.fillText('CYO', 352, 162)
-  }
-  ctx.strokeStyle = '#C9D6C9'
-  ctx.lineWidth = 2
-  ctx.beginPath()
-  ctx.moveTo(416, 118)
-  ctx.lineTo(416, 188)
-  ctx.stroke()
-  ctx.textAlign = 'left'
-  ctx.fillStyle = INK
-  fitText(ctx, 'CATHOLIC YOUTH ORGANIZATION', 700, 31, 436, 146, 600)
-  ctx.fillStyle = MUTED
-  fitText(ctx, 'St. John the Baptist Parish · Akwaley, Kasoa', 400, 25, 436, 184, 600)
-
-  // ---- Photo frame: gradient plate offset behind a white rounded frame.
-  const grad = ctx.createLinearGradient(150, 430, 560, 980)
-  grad.addColorStop(0, '#9FD4B2')
-  grad.addColorStop(1, GREEN)
-  roundRect(ctx, 158, 456, 400, 530, 70)
-  ctx.fillStyle = grad
-  ctx.fill()
-  roundRect(ctx, 126, 420, 400, 530, 70)
-  ctx.fillStyle = '#FFFFFF'
-  ctx.fill()
-  roundRect(ctx, 146, 440, 360, 490, 56)
-  ctx.strokeStyle = '#E2EAE2'
-  ctx.lineWidth = 2
-  ctx.stroke()
-
-  // Roundel inside the frame (or the member's initial as fallback).
-  const fcx = 326
-  const fcy = 660
-  let roundel: HTMLImageElement | null = null
-  try {
-    roundel = await loadImage('/cyo-logo.png')
-  } catch {
-    roundel = null
-  }
-  if (roundel) {
-    ctx.drawImage(roundel, fcx - 105, fcy - 105, 210, 210)
-  } else {
-    ctx.textAlign = 'center'
-    ctx.fillStyle = DEEP
-    ctx.font = sans(700, 170)
-    ctx.fillText((spec.name.trim()[0] ?? 'C').toUpperCase(), fcx, fcy + 58)
+    ctx.font = sans(700, 18)
+    ctx.fillText('CYO', cx, 174)
   }
 
-  // Date badge on the frame's bottom-right corner.
-  ctx.beginPath()
-  ctx.arc(516, 944, 84, 0, Math.PI * 2)
-  ctx.fillStyle = MINT
-  ctx.fill()
   ctx.textAlign = 'center'
-  ctx.fillStyle = DEEP
-  ctx.font = sans(700, 29)
-  ctx.fillText(monthShort, 516, 932)
-  ctx.font = sans(700, 38)
-  ctx.fillText(dayOrd, 516, 978)
+  ctx.fillStyle = INK
+  fitText(ctx, spaced('Catholic Youth Organization'), 700, 21, cx, 244, 840)
+  ctx.fillStyle = MUTED
+  fitText(ctx, 'St. John the Baptist Parish · Akweley, Kasoa', 400, 19, cx, 276, 700)
 
-  // ---- Right column: script Happy over giant BIRTHDAY.
-  ctx.textAlign = 'left'
+  // ---- Profile medallion: gradient disc, person glyph, quiet ring.
+  const R = 126
+  const my = 440
+  ctx.beginPath()
+  ctx.arc(cx, my, R + 16, 0, Math.PI * 2)
+  ctx.strokeStyle = MINT
+  ctx.lineWidth = 3
+  ctx.stroke()
+  const disc = ctx.createLinearGradient(cx, my - R, cx, my + R)
+  disc.addColorStop(0, '#8FCBA8')
+  disc.addColorStop(1, GREEN)
+  ctx.beginPath()
+  ctx.arc(cx, my, R, 0, Math.PI * 2)
+  ctx.fillStyle = disc
+  ctx.fill()
+  personGlyph(ctx, cx, my, R)
+
+  // ---- Headline: script Happy over bold BIRTHDAY.
   ctx.save()
-  ctx.translate(572, 584)
-  ctx.rotate((-4 * Math.PI) / 180)
+  ctx.textAlign = 'center'
   ctx.fillStyle = GREEN
-  // Script stack first — every platform has at least one handwriting-style face.
-  ctx.font = '120px "Segoe Script", "Bradley Hand", "Brush Script MT", "Comic Sans MS", cursive'
-  ctx.fillText('Happy', 0, 0)
+  ctx.font = '400 126px "Great Vibes", "Segoe Script", "Bradley Hand", cursive'
+  ctx.fillText('Happy', cx, 690)
   ctx.restore()
 
   ctx.textAlign = 'center'
-  const cx = 782
   ctx.fillStyle = INK
-  ctx.font = sans(700, 130)
-  let bW = ctx.measureText('BIRTHDAY').width
-  if (bW > 440) {
-    const bs = Math.floor((130 * 440) / bW)
-    ctx.font = sans(700, bs)
-    bW = ctx.measureText('BIRTHDAY').width
-  }
-  ctx.fillText('BIRTHDAY', cx, 720)
+  fitText(ctx, 'BIRTHDAY', 700, 104, cx, 812, 800)
 
-  // Green gradient name bar.
-  const barY = 772
-  const barH = 92
-  const barGrad = ctx.createLinearGradient(540, 0, 1004, 0)
-  barGrad.addColorStop(0, '#DCEBDD')
-  barGrad.addColorStop(1, GREEN)
-  roundRect(ctx, 540, barY, 464, barH, 12)
-  ctx.fillStyle = barGrad
-  ctx.fill()
-  ctx.fillStyle = INK
-  const nameLine = `NAME: ${spec.name.toUpperCase()}`
+  // ---- Slim divider with a gold lozenge — the one piece of jewellery.
+  ctx.strokeStyle = LINE
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.moveTo(cx - 200, 866)
+  ctx.lineTo(cx - 24, 866)
+  ctx.moveTo(cx + 24, 866)
+  ctx.lineTo(cx + 200, 866)
+  ctx.stroke()
+  ctx.fillStyle = GOLD
+  ctx.save()
+  ctx.translate(cx, 866)
+  ctx.rotate(Math.PI / 4)
+  ctx.fillRect(-7, -7, 14, 14)
+  ctx.restore()
+
+  // ---- Name, section, date — each on its own line, even rhythm.
   ctx.textAlign = 'center'
-  fitText(ctx, nameLine, 700, 36, cx, barY + 60, 420)
-
-  // Section caption under the bar.
+  ctx.fillStyle = DEEP
+  fitText(ctx, spec.name.toUpperCase(), 700, 62, cx, 940, 840)
   if (spec.section) {
     ctx.fillStyle = MUTED
-    fitText(ctx, spec.section, 400, 26, cx, barY + 132, 420)
+    fitText(ctx, spec.section, 400, 26, cx, 982, 700)
   }
 
-  // Wish.
-  ctx.fillStyle = INK
-  fitText(ctx, "Here's to another year of amazing", 400, 30, cx, 1024, 440)
-  fitText(ctx, 'adventures and cherished memories', 400, 30, cx, 1062, 440)
-  fitText(ctx, 'in the CYO family.', 400, 30, cx, 1100, 440)
+  // Date pill.
+  ctx.font = sans(700, 24)
+  const pw = ctx.measureText(dateLine).width + 64
+  roundRect(ctx, cx - pw / 2, 1014, pw, 56, 28)
+  ctx.fillStyle = MINT
+  ctx.fill()
+  ctx.fillStyle = DEEP
+  ctx.font = sans(700, 24)
+  ctx.fillText(dateLine, cx, 1051)
 
-  // Footer: spaced caps + motto.
+  // ---- One wish, then quiet space.
   ctx.fillStyle = INK
-  const foot = spaced('Wishes from all of us at CYO', '\u2009')
-  fitText(ctx, foot, 700, 22, cx, 1186, 640)
+  fitText(ctx, 'Wishing you a year filled with God’s blessings,', 400, 30, cx, 1124, 860)
+  fitText(ctx, 'joy and good health.', 400, 30, cx, 1164, 860)
+
+  // ---- Footer — kept well inside the card edge.
+  ctx.fillStyle = MUTED
+  fitText(ctx, spaced('Wishes from all of us at CYO'), 700, 18, cx, 1222, 760)
   ctx.fillStyle = GREEN
-  fitText(ctx, 'For God and Ghana · Thanks Be to God', 700, 24, cx, 1228, 520)
+  fitText(ctx, 'For God and Ghana · Thanks Be to God', 700, 21, cx, 1258, 700)
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
   if (!blob) throw new Error('flyer render failed')
