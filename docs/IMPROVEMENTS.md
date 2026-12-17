@@ -135,6 +135,17 @@ upload closes the question.
 **Why:** passwords are hashed properly (scrypt), but there is no throttling —
 an attacker could guess the two secretaries' passwords indefinitely. The app
 is login-walled, so the login box is the front door.
+**BUILT 2026-12-16** — five failed sign-ins from one IP within 15 minutes
+answer 429 until the window passes; a successful sign-in clears the IP's
+history; empty/probe requests count too. Failures live in a new
+`login_attempts` table (same stateless-serverless posture as the join form's
+AD-8 limits, same proxy-trust idiom). The limiter **fails open**: if its
+table is unreachable sign-in works exactly as before — it can never lock the
+secretaries out. Ships with migration `0007_login_attempts.sql` — **run the
+migration step after merging** (DEPLOYMENT.md §1). Frozen suites green
+unmodified (s1's two wrong-password probes then a clean sign-in clear the
+counter); limiter matrix: 5×401 → 429 on the 6th (even with the right
+password, body carries no data) → success again once the window clears.
 
 ### 10. Health-check endpoint *(new)* — S
 **What:** a tiny `GET /api/health` that checks the database and returns ok.
