@@ -20,6 +20,7 @@
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/pdfkit": "^0.17.7",
+    "@vite-pwa/nuxt": "^2.0.5",
     "typescript": "^5.8.3",
     "vue-tsc": "^3.0.1"
   },

@@ -10,7 +10,7 @@ export default defineNuxtConfig({
   srcDir: 'app',
   serverDir: 'server',
 
-  modules: ['@pinia/nuxt'],
+  modules: ['@pinia/nuxt', '@vite-pwa/nuxt'],
 
   css: ['~/assets/main.css'],
 
@@ -25,6 +25,40 @@ export default defineNuxtConfig({
   nitro: {
     // @ts-expect-error serverAssets is absent from Nuxt's fallback nitro type
     serverAssets: [{ baseName: 'branding', dir: '../app/public' }]
+  },
+
+  // PWA (owner, Dec 2026): installable app shell — manifest + service worker
+  // generated at build time by @vite-pwa/nuxt. Deliberate privacy posture:
+  // the service worker precaches ONLY the static shell (JS/CSS/fonts/icons);
+  // there is no runtime caching, so no page and no /api response is ever
+  // stored on a device — member data lives in Postgres only, never in the
+  // phone. autoUpdate = each deploy replaces stale caches silently.
+
+  pwa: {
+    registerType: 'autoUpdate',
+    // SSR + login-gated: there is no static '/' to serve offline, and cached
+    // pages would break the privacy posture — so the key must EXIST (the
+    // module defaults it to '/' only when absent, which crashes sw.js with
+    // "non-precached-url"; diagnosed here 2026-12-18).
+    generateSW: {
+      navigateFallback: undefined
+    },
+    manifest: {
+      name: 'CYO Membership',
+      short_name: 'CYO',
+      description: 'Membership register — St. John the Baptist Parish CYO, Akweley, Kasoa.',
+      lang: 'en',
+      theme_color: '#006830',
+      background_color: '#f6f8f6',
+      display: 'standalone',
+      start_url: '/',
+      icons: [
+        { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
+        { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+        { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+        { src: 'maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+      ]
+    }
   },
 
   app: {
